@@ -22,35 +22,27 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 #map.dragging{cursor:grabbing}
 #worldBase,#worldLab,#world{position:absolute;left:0;top:0;width:2600px;height:2300px;transform-origin:0 0;pointer-events:none}
 #tbase,#tlab,#terrain{position:absolute;left:0;top:0;display:block;width:2600px;height:2300px;overflow:visible}
-#snap{position:absolute;left:0;top:0;width:2600px;height:2300px;transform-origin:0 0;display:none;pointer-events:none;opacity:1}
-.rastered #snap{display:block;will-change:transform}
-.sheet-preview #snap{display:block}
-.sheet-preview #worldBase,.sheet-preview #terrain :is(#realms,.roads,.decor,.neat){visibility:hidden}
-.rastered:not(.restoring) #worldBase,.rastered:not(.restoring) #worldLab{visibility:hidden}
-/* Skip the heavy subtrees without propagating inherited visibility through every SVG node. */
-@supports(content-visibility:hidden){
-  .sheet-preview #worldBase,.rastered:not(.restoring) #worldBase,.rastered:not(.restoring) #worldLab{visibility:visible;content-visibility:hidden}
-}
-.rastered:not(.restoring) #terrain :is(#realms,.roads,.decor,.neat){visibility:hidden}
-.rastered #terrain :is(#realms,.roads,.decor,.neat){opacity:0}
-.fading #terrain :is(#realms,.roads,.decor,.neat){opacity:1;transition:opacity 70ms ease-out}
-.moving #world{will-change:transform}
+/* Canvas tile basemap (src/tiles.js): moved by transforms only, never repainted. */
+#tiles{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none;will-change:transform}
+/* Until the tiles take over they are drawn out of sight: every canvas shown beside
+   the inline map would cost a full compositing update of its ~25,000 shapes. */
+#map:not(.tiled) #tiles{display:none}
+#tiles .lv{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#tiles canvas{position:absolute;left:0;top:0;display:block}
+#tiles .tl{opacity:0;transition:opacity .16s linear}
+#tiles .tl.in{opacity:1}
+@media (prefers-reduced-motion:reduce){#tiles .tl{transition:none}}
+/* Lettering, realms, roads and routes stay live above the tiles; while moving they
+   are scaled as textures and redrawn sharp when the gesture ends. */
+.moving #world,.moving #worldLab{will-change:transform}
 .moving #markers{will-change:transform}
-.rastered #worldLab{opacity:0}
-.fading #snap{opacity:0;transition:opacity 70ms ease-out}
-.fading #worldLab{opacity:1;transition:opacity 70ms ease-out}
-.moving.fallback #tlab{display:none}
 
 #markers{position:absolute;left:0;top:0;width:0;height:0;z-index:3;contain:layout style;transform-origin:0 0}
 #tex{position:absolute;inset:0;pointer-events:none;z-index:2;background-image:url("../assets/texture.png");background-size:256px 256px;opacity:var(--noise-op)}
 /* ---------- terrain svg ---------- */
 
-.z-lo .waves{opacity:.6}
-.z-hi .waves{opacity:.35}
 #terrain{--zs:1}
 #details{position:absolute;inset:0;width:2600px;height:2300px;overflow:visible;pointer-events:none}
-/* No miniature SVG painting, interaction, or focus targets during a gesture. */
-.gesture #details{display:none}
 .detail-scene{pointer-events:auto;cursor:pointer;outline:none}
 .detail-hit{fill:transparent;stroke:none}
 .detail-scene:focus-visible .detail-hit{fill:var(--accent-soft);stroke:var(--accent);stroke-width:.5;stroke-dasharray:1 1}
@@ -68,8 +60,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 }
 .gesture.fallback .trees,.gesture.fallback .mreed,.gesture.fallback .mwater,.gesture.fallback .waves,.gesture.fallback .fcell,.gesture.fallback .fhatch,.gesture.fallback .pkh,.gesture.fallback .pkk,.gesture.fallback .hlh{display:none}
 
-.z-hi .pkl,.z-hi .trt,.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs) * .9px)}
-.z-hi .hll{stroke-width:calc(var(--zs) * .5px)}
 /* dynamic svg (routes, directions) */
 .jr{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.85;stroke-dasharray:9 5}
 .jr-glow{fill:none;stroke:var(--halo);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.7}

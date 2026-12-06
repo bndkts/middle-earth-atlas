@@ -17,20 +17,33 @@ existing HTML, CSS, and JavaScript.
 ## Map performance checks
 
 `npm test` includes dependency-free regression tests for viewport caching,
-touch frame batching, and timeline update cancellation. For rendering changes,
-also check dragging, pinch-to-zoom, releasing one finger during a pinch,
-timeline scrubbing/presets, and viewport resizing in a browser. Test on a real
-phone when possible; CPU-throttled desktop emulation does not reproduce its GPU.
-For map gestures, also test WebKit, interruption during the sharp-map fade, and
-reduced-motion settings. The bitmap must remain aligned with the vector map.
+touch frame batching, timeline update cancellation, the tile renderer's pure
+policy (`scripts/tiles.test.mjs`), and the gesture contract between `src/app.js`
+and the tile engine. For rendering changes, also check in a browser: dragging,
+pinch-to-zoom, releasing one finger during a pinch, the zoom buttons and
+fly-to animations, timeline scrubbing/presets, viewport resizing and device
+rotation, hiding and showing the tab, and reduced-motion settings. Test WebKit
+(Safari) on a real phone when possible; CPU-throttled desktop emulation does not
+reproduce its GPU.
+
+The terrain is drawn by `src/tiles.js` into cached canvas tiles at
+power-of-two zoom levels. Tiles are moved only with CSS transforms and are never
+redrawn per frame; new tiles are made between frames and when a gesture ends.
+The inline SVG map is shown until the first tiles cover the view, and stays in
+charge if tiles cannot be made. Lettering, realms, roads and routes remain live
+SVG above the tiles. In the console, `ATLAS_TILES.current.stats()` reports
+whether the tiles are live or failed (with the error), the tile and layer
+counts, the work queue and the drawing cost.
+
+Tile sources are built from `src/map.css` alone, so any style that changes the
+terrain artwork, including zoom-dependent rules such as `.z-hi`, belongs there
+and not in `src/styles.css`. Glyph layers named in the `glyphs` option are
+drawn with canvas paths instead of SVG. Style `<use>` content there as it
+actually renders: CSS selectors do not match into `<use>` instances.
 
 Keep viewport measurements in `measureViewport()` and avoid layout reads after
 map style writes. Touch rendering is frame-batched; release flushes the final
-position. The movement bitmap uses a 4 MP budget on narrow/touch screens and
-6 MP on desktop; the stationary map remains vector-sharp.
-Move the bitmap via CSS transforms, not per-frame canvas drawing. Keep the static
-SVG layers hidden during movement and the visible overlay composited. On release,
-restore the vector map before fading out the bitmap; new input cancels that fade.
+position.
 
 With an optional `playwright-cli` installation, run the repeatable mobile touch
 benchmark in a dedicated local browser session:
@@ -43,11 +56,13 @@ playwright-cli -s=atlas-perf run-code "$(cat scripts/measure-mobile.js)" --raw
 The script resets storage and offline caches for the local test origin. It uses
 390×844, DPR 2, 4× CPU slowdown, a fixed map view, and trusted CDP touch input for
 sheet dragging, native scrolling, pan, pinch, and cancellation. Compare against
-an unchanged checkout served on localhost:8001 with the same browser and fonts.
-It reports frame intervals and browser layout/style/task counters, including a
-600 ms settling window. Input delivery waits for browser acknowledgement, so
-slow runs take longer; these are work/latency comparisons, not a fixed-duration
-FPS test. Screenshots are written to ignored `output/playwright/`.
+a baseline checkout that also has the tile renderer, served on localhost:8001
+with the same browser and fonts. The script waits until the tiles are live and
+stops with the engine's error if they failed. It reports frame intervals,
+browser layout/style/task counters including a 600 ms settling window, and tile
+statistics after each gesture. Input delivery waits for browser acknowledgement,
+so slow runs take longer; these are work/latency comparisons, not a
+fixed-duration FPS test. Screenshots are written to ignored `output/playwright/`.
 
 ## Data changes
 
