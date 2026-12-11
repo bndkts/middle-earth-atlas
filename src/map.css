@@ -121,6 +121,13 @@
 .neat .nl-in{fill:none;stroke:var(--ink);stroke-width:1;opacity:.6}
 .neat .nl-tick{fill:var(--ink);opacity:.75}
 
+/* Zoom-dependent artwork lives here, not in styles.css: the tile renderer
+   draws the terrain from this stylesheet alone. */
+.z-lo .waves{opacity:.6}
+.z-hi .waves{opacity:.35}
+.z-hi .pkl,.z-hi .trt,.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
+.z-hi .hll{stroke-width:calc(var(--zs,1) * .5px)}
+
 /* ---------- zoom LOD ----------
    Glyphs are tagged d2/d3 by their rendered size; below ~2 CSS px they are dropped,
    and glyph sub-detail (hatching, skirts, hachures) goes with them. */

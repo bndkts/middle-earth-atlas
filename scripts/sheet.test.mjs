@@ -10,7 +10,7 @@ function setup(){
   const body={scrollTop:175,addEventListener:(key,fn)=>bodyListeners[key]=fn,setPointerCapture:()=>captures++};
   const grab={addEventListener:(key,fn)=>grabListeners[key]=fn,setPointerCapture:()=>captures++};
   const classes=new Set(),mapEl={classList:{add:n=>classes.add(n),remove:n=>classes.delete(n),contains:n=>classes.has(n)}};
-  const context={sheet,body,mapEl,snapReady:true,gesturing:false,rastering:false,drawSnap(){},viewport:{height:800},isDesktop:()=>false,window:{addEventListener:(key,fn)=>listeners[key]=fn},document:{documentElement:{style:{setProperty(){}}}},$:()=>grab,performance:{now:()=>1},requestAnimationFrame:fn=>{frames.set(++id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id)};
+  const context={sheet,body,mapEl,gesturing:false,viewport:{height:800},isDesktop:()=>false,window:{addEventListener:(key,fn)=>listeners[key]=fn},document:{documentElement:{style:{setProperty(){}}}},$:()=>grab,performance:{now:()=>1},requestAnimationFrame:fn=>{frames.set(++id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id)};
   vm.createContext(context);
   vm.runInContext(source.slice(source.indexOf("let sheetState = 'peek';"),source.indexOf('function mode(id){')),context);
   return {context,sheet,body,listeners,bodyListeners,grabListeners,frames,reads:()=>reads,writes:()=>writes,frame:()=>{const jobs=[...frames.values()];frames.clear();jobs.forEach(fn=>fn());},captures:()=>captures,run:code=>vm.runInContext(code,context)};
@@ -61,14 +61,6 @@ test('resize cancels a queued drag and keeps the reading position',()=>{
   assert.equal(h.sheet.style.transform,'translateY(300px)');
   assert.equal(h.body.scrollTop,175);
   assert.equal(h.frames.size,0);
-});
-test('sheet drags reuse the ready map preview and release it on cancellation',()=>{
-  const h=setup();h.grabListeners.pointerdown({clientY:410,pointerId:1});
-  assert.ok(h.context.mapEl.classList.contains('sheet-preview'));
-  h.grabListeners.pointercancel({pointerId:1,type:'pointercancel'});
-  assert.ok(!h.context.mapEl.classList.contains('sheet-preview'));
-  h.context.snapReady=false;h.grabListeners.pointerdown({clientY:410,pointerId:2});
-  assert.ok(!h.context.mapEl.classList.contains('sheet-preview'),'unavailable previews never hide the map');
 });
 test('collapsing the sheet restores its title preview',()=>{
   const h=setup();h.run("setSheet('full')");h.body.scrollTop=175;

@@ -34,12 +34,19 @@ function harness() {
     setTimeout: (fn, delay) => { delays.push(delay); timers.set(++id, fn); return id; },
     clearTimeout: key => timers.delete(key),
     performance: { now: () => 100 },
-    worldLab: element(), drawSnap() {}, saveView() {}, releaseSnapshotJob() {}, gesturing: false, rastering: false, updateScale() {},
+    worldLab: element(), saveView() {}, gesturing: false, updateScale() {},
   });
   const run = code => vm.runInContext(code, context);
   const tick = queue => { const jobs = [...queue.values()]; queue.clear(); jobs.forEach(fn => fn(100)); };
   return { context, run, element, frames, timers, delays, frame: () => tick(frames), settle: () => tick(timers) };
 }
+// A stand-in for window.ATLAS_TILES.current that records what app.js asks of it.
+function tileEngine(calls = []) {
+  const record = name => (...args) => { calls.push([name, ...args]); };
+  return { calls, live: false, failed: false, view: record('view'), settle: record('settle'), resize: record('resize'),
+    start: record('start'), suspend: record('suspend'), resume: record('resume'), index: record('index') };
+}
+const named = (calls, name) => calls.filter(c => c[0] === name);
 
 test('viewport dimensions are cached until explicitly refreshed', () => {
   const h = harness();
@@ -51,13 +58,6 @@ test('viewport dimensions are cached until explicitly refreshed', () => {
   h.run('measureViewport()');
   assert.equal(h.run('viewport.width'), 1200);
   assert.equal(h.run('isDesktop()'), true);
-  h.context.window.matchMedia = () => ({ matches: false });
-  h.run(section('const coarsePointer =', 'let snapReady ='));
-  assert.equal(h.run('snapshotBudget()'), 6e6);
-  h.run('coarsePointer.matches = true');
-  assert.equal(h.run('snapshotBudget()'), 4e6, 'large touch screens keep the mobile budget');
-  h.run('coarsePointer.matches = false; viewport.width = 390');
-  assert.equal(h.run('snapshotBudget()'), 4e6);
 });
 
 test('mobile camera refreshes the provisional toolbar bounds after UI setup and toolbar resize', () => {
@@ -82,13 +82,28 @@ test('redundant mobile resize does not retarget an in-flight place selection', (
     window:{innerWidth:393,innerHeight:659,addEventListener(name,callback){resize=callback;}},
     viewport:{width:393,height:659},V:{s:.24,tx:-90,ty:50},
     visibleCenter:()=>[166,214],measureToolbar(){reads++;},
-    finishRaster(){},measureViewport(){},snapshotBudget:()=>4e6,snapBudget:4e6,
+    measureViewport(){},tiles:tileEngine(),
     clamp(){},apply(){},
   });
   h.run(section("window.addEventListener('resize', () => {", '// ---------- sheet ----------'));
   resize();
   assert.equal(h.frames.size,0,'A startup resize with unchanged dimensions must not replace the pending flight with an intermediate zoom');
   assert.equal(reads,1,'Still refresh toolbar layout');
+  assert.equal(h.context.tiles.calls.length,0,'nothing for the tiles to redo');
+});
+
+test('a real resize lets the tiles re-plan for the new viewport before the view is applied', () => {
+  const h=harness(), order=[]; let resize;
+  const tiles=tileEngine(order);
+  Object.assign(h.context,{
+    window:{innerWidth:844,innerHeight:390,addEventListener(name,callback){resize=callback;}},
+    viewport:{width:390,height:844},V:{s:.5,tx:0,ty:0},tiles,
+    visibleCenter:()=>[195,422],measureToolbar(){},measureViewport(){order.push(['measure']);},
+    clamp(){},apply(){order.push(['apply']);},activeChapter:null,selected:null,
+  });
+  h.run(section("window.addEventListener('resize', () => {", '// ---------- sheet ----------'));
+  resize();
+  assert.deepEqual(order.map(c=>c[0]),['measure','resize','apply']);
 });
 
 test('panning does not rewrite the scale indicator', () => {
@@ -112,75 +127,212 @@ test('pinch defers scale-bar layout until the final zoom is restored', () => {
   h.run('gesturing=false; updateScale()');assert.equal(writes,2);
 });
 
-test('moving the bitmap only changes its compositor transform', () => {
-  const h = harness();
-  h.context.snapCv = h.element();
-  h.context.V = { tx: 20, ty: -30, s: 2 };
-  h.run(section('function drawSnap(){', '// ---------- transform ----------'));
-  // No canvas context is supplied: this must not draw/scale/copy pixels per frame.
-  h.run('drawSnap()');
-  assert.equal(h.context.snapCv.style.transform, 'translate3d(20.00px,-30.00px,0) scale(2)');
-  assert.equal(h.context.worldLab.style.transform,undefined,'hidden SVG lettering stays frozen until gesture-end restoration');
-});
-
-test('raster restoration fades after paint and a new gesture cancels stale cleanup', () => {
-  const h = harness(), map = h.element();
+function applyHarness(vector) {
+  const h = harness(), calls = [], tiles = tileEngine([]);
+  const original = tiles.view;
+  tiles.view = (...args) => { calls.push('tiles'); original(...args); };
   Object.assign(h.context, {
-    mapEl: map, snapReady: true, V: { s: 2, tx: 0, ty: 0 }, lastLodS: 0, lastLodRun: 0,
-    lodTimer: null, lastPosS: 2, mkLayer: h.element(),
-    applyBase() {}, svgLabelLOD() {}, lodPass() {}, reduceMotion: false,
-  });
-  h.run(section('let gestureT =', 'let lodTimer ='));
-  h.run('startGesture(); rastering = true; mapEl.classList.add("rastered"); endGesture(40)');
-  assert.equal(h.delays.at(-1),40,'explicit release delays are not inflated to 120 ms');
-  h.settle();
-  assert.ok(map.classList.contains('restoring'));
-  assert.ok(!map.classList.contains('fading'));
-  h.frame(); h.frame();
-  assert.ok(map.classList.contains('fading'));
-  h.run('startGesture()');
-  assert.ok(!map.classList.contains('fading'));
-  assert.ok(!map.classList.contains('restoring'));
-  h.settle();
-  assert.ok(map.classList.contains('rastered'), 'old fade must not hide the new gesture');
-  h.run('endGesture()'); h.settle(); h.frame(); h.frame(); h.settle();
-  assert.ok(!map.classList.contains('rastered'));
-  assert.ok(!map.classList.contains('fading'));
-  h.context.reduceMotion = true;
-  h.run('startGesture(); rastering = true; mapEl.classList.add("rastered"); endGesture()');
-  h.settle(); h.frame(); h.frame();
-  assert.ok(!map.classList.contains('rastered'));
-  assert.equal(h.timers.size, 0, 'reduced motion skips the fade timer');
-});
-test('gesture pickup displays the aligned cache before promoting the moving layers', () => {
-  const h=harness(),map=h.element();let draws=0;
-  Object.assign(h.context,{mapEl:map,snapReady:true,V:{s:2,tx:10,ty:20},lastPosS:2,lodTimer:null,drawSnap:()=>draws++});
-  h.run(section('let gestureT =','let lodTimer ='));
-  h.run('startGesture()');
-  assert.ok(map.classList.contains('rastered'));
-  assert.equal(draws,1);
-  h.run('startGesture()');assert.equal(draws,1,'already moving input reuses the same cache');
-});
-
-test('gestures transform the marker layer without per-marker layout or collision work', () => {
-  const h = harness(), calls = [];
-  Object.assign(h.context, {
-    V: { s: 4, tx: 20, ty: -30 }, world: h.element(), mkLayer: h.element(),
-    mapEl: h.element(), gesturing: true, gestureScale: 2, snapReady: true,
-    rastering: false, lastLodS: 2, lastLodRun: 0, lodTimer: null,
+    V: { s: 4, tx: 20, ty: -30 }, viewport: { width: 390, height: 844 }, world: h.element(), mkLayer: h.element(),
+    mapEl: h.element(), gesturing: true, gestureScale: 2, vector, tiles, flight: null,
+    lastLodS: 2, lastLodRun: 0, lodTimer: null,
     placeMarkers: () => calls.push('markers'), lodPass: () => calls.push('collisions'),
     svgLabelLOD: () => calls.push('labels'), applyBase: () => calls.push('base'),
-    drawSnap: () => calls.push('bitmap'), updateScale() {},
+    applyZoom: () => calls.push('zoom'), updateScale() {},
   });
+  h.run(section('const tileView =', '// ---------- transform'));
   h.run(section('function apply(){', 'function clamp(){'));
+  return { h, calls, tiles };
+}
+test('gestures transform the marker layer without per-marker layout or collision work', () => {
+  const { h, calls } = applyHarness(false);
   h.run('apply(); V.s = 5; apply()');
-  assert.deepEqual(calls, ['bitmap', 'bitmap']);
+  assert.deepEqual(calls, ['tiles', 'tiles'], 'tiles only move; no zoom restyle, labels or markers mid-gesture');
   assert.equal(h.context.mkLayer.style.transform, 'translate3d(20.00px,-30.00px,0) scale(2.5)');
+  assert.equal(h.context.worldLab.style.transform, h.context.world.style.transform, 'live lettering follows the overlay');
   assert.equal(h.timers.size, 0);
   h.run('gesturing = false; apply()');
   assert.equal(h.context.mkLayer.style.transform, 'translate3d(20.00px,-30.00px,0)');
   h.settle();
-  assert.deepEqual(calls.slice(2), ['markers', 'base', 'bitmap', 'labels', 'collisions']);
+  assert.deepEqual(calls.slice(2), ['markers', 'tiles', 'zoom', 'labels', 'collisions']);
+});
+
+test('apply forwards the view and any flight target to the tile engine', () => {
+  const { h, tiles } = applyHarness(false);
+  const target = { tx: -900, ty: -700, s: 2, width: 390, height: 844 };
+  h.run('V.tx = -12.5; V.ty = 7; V.s = 1.5');
+  h.context.flight = target;
+  h.run('apply()');
+  const [, view, flight] = named(tiles.calls, 'view').at(-1);
+  assert.deepEqual({ ...view }, { tx: -12.5, ty: 7, s: 1.5, width: 390, height: 844 });
+  assert.equal(flight, target, 'tiles for a camera animation load at its destination');
+  h.context.flight = null;
+  h.run('apply()');
+  assert.equal(named(tiles.calls, 'view').at(-1)[2], null);
+});
+
+test('until the tiles take over, the inline map keeps following every frame', () => {
+  const { h, calls } = applyHarness(true);
+  h.run('apply()');
+  assert.deepEqual(calls, ['tiles', 'base']);
+});
+
+test('the inline terrain is retired once, after tiles are live and never mid-gesture', () => {
+  const h = harness(), map = h.element(), tiles = tileEngine();
+  let removed = 0, options;
+  h.context.$('#base').remove = () => removed++;
+  Object.assign(h.context, {
+    mapEl: map, MAPW: 2600, MAPH: 2300, isDesktop: () => false, coarsePointer: { matches: true },
+    BUCKETS: [{}, {}], gesturing: false,
+    window: { ATLAS_TILES: { create(o) { options = o; return tiles; } } },
+  });
+  h.run(section('const baseEl =', 'const tileView ='));
+  assert.equal(options.root, h.context.$('#tiles'));
+  assert.equal(options.coarse, true);
+  assert.equal(typeof options.glyphs, 'string');
+  assert.deepEqual(named(tiles.calls, 'index'), [['index', h.context.$('#tbase')]], 'measure the artwork before anything is culled');
+  h.run('retireVector()');
+  assert.equal(removed, 0, 'no tiles yet');
+  tiles.live = true; h.context.gesturing = true;
+  options.onLive();
+  assert.equal(removed, 0, 'never detach the art mid-gesture');
+  assert.ok(!map.classList.contains('tiled'));
+  h.context.gesturing = false;
+  h.run('retireVector()');
+  assert.equal(removed, 1);
+  assert.ok(map.classList.contains('tiled'));
+  assert.equal(h.context.BUCKETS.length, 0, 'no culling work left for removed art');
+  assert.equal(h.run('vector'), false);
+  h.run('retireVector()'); options.onLive();
+  assert.equal(removed, 1, 'only once');
+});
+
+test('without a usable tile module the inline map stays in charge', () => {
+  const cases = {
+    'tiles.js never loaded': {},
+    'create throws': { ATLAS_TILES: { create() { throw new Error('no canvas'); } } },
+    'index throws': { ATLAS_TILES: { create: () => ({ ...tileEngine(), live: true, index() { throw new Error('no bounds'); } }) } },
+  };
+  for (const [name, win] of Object.entries(cases)) {
+    const h = harness(), map = h.element();
+    let removed = 0;
+    h.context.$('#base').remove = () => removed++;
+    Object.assign(h.context, {
+      mapEl: map, MAPW: 2600, MAPH: 2300, isDesktop: () => false, coarsePointer: { matches: true },
+      BUCKETS: [{}], gesturing: false, window: win,
+    });
+    h.run(section('const baseEl =', 'const tileView ='));
+    assert.equal(h.run('tiles.live'), false, name);
+    assert.equal(h.run('tiles.failed'), true, name);
+    // Everything app.js asks of the engine is a harmless no-op.
+    h.run("tiles.index(); tiles.start(); tiles.view({}, null); tiles.settle(); tiles.resize(); tiles.suspend(); tiles.resume()");
+    h.run('retireVector()');
+    assert.equal(removed, 0, name + ': the inline art is never detached');
+    assert.ok(!map.classList.contains('tiled'), name);
+    assert.equal(h.run('vector'), true, name);
+  }
+});
+
+function gestureHarness(vector) {
+  const h = harness(), map = h.element(), calls = [], tiles = tileEngine(calls);
+  Object.assign(h.context, {
+    mapEl: map, mkLayer: h.element(), V: { s: 2, tx: 10, ty: 20 }, viewport: { width: 390, height: 844 },
+    lastPosS: 2, lodTimer: null, lastLodS: 0, lastLodRun: 0, vector, tiles,
+    retireVector: () => calls.push(['retire']), applyBase: () => calls.push(['base']),
+    applyZoom: () => calls.push(['zoom']), svgLabelLOD() {}, lodPass() {},
+  });
+  h.run(section('let gestureT =', 'let lodTimer ='));
+  return { h, map, calls };
+}
+test('gestures only drop inline-map detail while the inline map is showing', () => {
+  let { h, map } = gestureHarness(true);
+  h.run('startGesture()');
+  assert.ok(map.classList.contains('gesture') && map.classList.contains('moving') && map.classList.contains('fallback'));
+  ({ h, map } = gestureHarness(false));
+  h.run('startGesture()');
+  assert.ok(map.classList.contains('moving'));
+  assert.ok(!map.classList.contains('fallback'), 'tiles keep their detail while moving');
+});
+
+test('gesture end retires the inline map if due and settles the tiles; new input cancels it', () => {
+  for (const vector of [true, false]) {
+    const { h, map, calls } = gestureHarness(vector);
+    h.run('flight = {s: 3}; startGesture()');
+    assert.equal(h.run('flight'), null, 'a new gesture drops the previous flight target');
+    h.run('endGesture(40)');
+    assert.equal(h.delays.at(-1), 40);
+    h.run('startGesture()');
+    assert.equal(h.timers.size, 0, 'continued input cancels the pending end');
+    h.run('endGesture()'); h.settle();
+    const names = calls.map(c => c[0]);
+    assert.deepEqual(names, ['retire', vector ? 'base' : 'zoom', 'settle']);
+    assert.equal(h.run('gesturing'), false);
+    for (const name of ['gesture', 'moving', 'fallback']) assert.ok(!map.classList.contains(name), name);
+    assert.equal(h.context.mkLayer.style.transform, 'translate3d(10.00px,20.00px,0)');
+  }
+});
+
+test('tiles start after first paint and are suspended while the page is hidden', () => {
+  const h = harness(), calls = [], tiles = tileEngine(calls), idle = [], docs = {}, wins = {};
+  let saves = 0;
+  Object.assign(h.context, {
+    tiles, saveView: () => saves++, warmDetails() {}, measureLabels() {}, lodPass() {},
+    requestIdleCallback: fn => idle.push(fn),
+    document: { hidden: false, addEventListener(name, fn) { docs[name] = fn; } },
+    window: { requestIdleCallback: true, addEventListener(name, fn) { wins[name] = fn; } },
+  });
+  h.run(section('  // Let the inline map paint first', '})();\nrestoreURL();'));
+  assert.equal(named(calls, 'start').length, 0, 'the inline map paints first');
+  idle.forEach(fn => fn());
+  assert.equal(named(calls, 'start').length, 1);
+  h.context.document.hidden = true; docs.visibilitychange();
+  assert.equal(named(calls, 'suspend').length, 1); assert.equal(saves, 1);
+  wins.pageshow();
+  assert.equal(named(calls, 'resume').length, 0, 'a hidden page stays suspended');
+  h.context.document.hidden = false; docs.visibilitychange();
+  assert.equal(named(calls, 'resume').length, 1);
+  wins.pagehide();
+  assert.equal(named(calls, 'suspend').length, 2); assert.equal(saves, 2);
+  wins.pageshow();
+  assert.equal(named(calls, 'resume').length, 2, 'back/forward cache restores resume the tiles');
+  // A tab opened in the background does not start drawing until it is shown.
+  const h2 = harness(), calls2 = [], idle2 = [];
+  Object.assign(h2.context, {
+    tiles: tileEngine(calls2), saveView() {}, warmDetails() {}, measureLabels() {}, lodPass() {},
+    requestIdleCallback: fn => idle2.push(fn),
+    document: { hidden: true, addEventListener() {} }, window: { requestIdleCallback: true, addEventListener() {} },
+  });
+  h2.run(section('  // Let the inline map paint first', '})();\nrestoreURL();'));
+  idle2.forEach(fn => fn());
+  assert.equal(named(calls2, 'start').length, 0);
+});
+
+test('sheet drags move only the sheet, batched per frame', () => {
+  const h = harness(), map = h.element(), sheet = h.element(), states = [];
+  let now = 100;
+  sheet.getBoundingClientRect = () => ({ top: 500 });
+  Object.assign(h.context, {
+    mapEl: map, sheet, body: h.element(), viewport: { width: 390, height: 844 }, isDesktop: () => false,
+    sheetState: 'half', setSheet: st => states.push(st), cancelSheetDrag: null,
+    tiles: {}, performance: { now: () => now },
+  });
+  const mapClasses = [];
+  map.classList.add = (...names) => mapClasses.push(...names);
+  h.run(section('(function sheetDrag(){', 'function mode(id){'));
+  const grab = h.context.$('#grab');
+  const emit = (type, clientY) => grab.listeners[type]({ type, pointerId: 1, clientY, currentTarget: grab });
+  emit('pointerdown', 500);
+  assert.ok(sheet.classList.contains('drag'));
+  now = 110; emit('pointermove', 400); emit('pointermove', 300);
+  assert.equal(h.frames.size, 1);
+  assert.equal(sheet.style.transform, undefined);
+  h.frame();
+  assert.equal(sheet.style.transform, 'translateY(300px)');
+  now = 400; emit('pointerup', 300);
+  assert.deepEqual(states, ['half']);
+  assert.deepEqual(mapClasses, [], 'the map is left alone while the sheet moves');
+  emit('pointerdown', 500); emit('pointermove', 450);
+  h.run('cancelSheetDrag()');
+  assert.equal(h.frames.size, 0); assert.ok(!sheet.classList.contains('drag'));
 });
 
 test('collision passes from other UI callbacks also defer until the gesture ends', () => {
@@ -189,84 +341,6 @@ test('collision passes from other UI callbacks also defer until the gesture ends
   h.run(section('function lodPass(quick){', '// Blink keeps charging'));
   // MK and all collision-layout dependencies are intentionally unavailable.
   h.run('lodPass(); lodPass(true)');
-});
-
-test('snapshot includes overlay artwork and rejects stale or mid-gesture decodes', () => {
-  const h = harness(), images = [], removed = [], appended = [], drawn = [];
-  const clone = {
-    removeAttribute() {}, setAttribute() {}, classList: { toggle() {} },
-    querySelectorAll: () => [], appendChild: child => appended.push(child),
-    insertBefore() {}, firstChild: null,
-  };
-  const overlay = { querySelectorAll: selector => {
-    assert.equal(selector, '.mlabels, #dyn');
-    return [{ remove: () => removed.push('live content') }];
-  }};
-  Object.assign(h.context, {
-    snapBusy: false, snapDirty: true, snapReady: false, snapVersion: 1, snapBudget: 4e6, snapJob: null,
-    gesturing: false, rastering: false, MAPW: 2600, MAPH: 2300,
-    baseEl: { cloneNode: () => clone }, terrainEl: { cloneNode: () => overlay },
-    mapEl: h.element(), snapCv: {}, snapCtx: { drawImage: () => drawn.push(true) },
-    document: { createElementNS: () => ({ textContent: '' }) },
-    Blob: class {}, XMLSerializer: class { serializeToString() { return '<svg/>'; } },
-    URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
-    Image: class { constructor() { images.push(this); } removeAttribute() { this.src = ''; } },
-    snapCss: () => '', scheduleSnapshot() {}, finishRaster() {},
-  });
-  h.run(section('function releaseSnapshotJob(){', 'function suspendSnapshot(){'));
-  h.run(section('function buildSnapshot(){', 'function scheduleSnapshot('));
-  h.run('buildSnapshot()');
-  assert.equal(appended[0], overlay);
-  assert.deepEqual(removed, ['live content']);
-  h.run('snapVersion++');
-  images[0].onload();
-  assert.equal(drawn.length, 0, 'outdated timeline must not reach the canvas');
-  h.run('buildSnapshot(); gesturing = true');
-  images[1].onload();
-  assert.equal(drawn.length, 0, 'a decode must not replace the moving bitmap');
-  h.run('gesturing = false; buildSnapshot()');
-  images[2].onload();
-  assert.equal(drawn.length, 1);
-  assert.equal(h.context.snapReady, true);
-  assert.equal(h.context.snapJob, null);
-  assert.equal(h.context.snapBusy, false);
-  for (const img of images) { assert.equal(img.onload, null); assert.equal(img.onerror, null); assert.equal(img.src, ''); }
-  h.run('gesturing = true; buildSnapshot()');
-  assert.equal(images.length, 3, 'do not even serialize SVG during gestures');
-  h.run('gesturing = false; buildSnapshot()');
-  const staleLoad = images[3].onload;
-  h.run('releaseSnapshotJob(); buildSnapshot()');
-  staleLoad();
-  assert.equal(h.context.snapJob.img, images[4], 'a cancelled callback cannot release the replacement job');
-  assert.equal(drawn.length, 1);
-  images[4].onerror();
-  assert.equal(h.context.snapJob, null); assert.equal(h.context.snapBusy, false);
-  assert.equal(images[4].src, '');
-  h.run('document.hidden = true; buildSnapshot()');
-  assert.equal(images.length, 5, 'background tabs must not serialize or decode artwork');
-
-});
-
-test('timeline and layer changes invalidate the snapshot only when artwork changes', () => {
-  const h = harness(), map = h.element(), node = { className: 'deco' };
-  let scheduled = 0;
-  Object.assign(h.context, {
-    mapEl: map, snapState: '', snapVersion: 0, snapReady: true,
-    rastering: false, gesturing: false, applyBase() {}, finishRaster() {},
-    $$: () => [{ getAttribute: () => node.className }],
-    scheduleSnapshot: () => scheduled++,
-  });
-  h.run(section('function invalidateSnapshot(){', 'function snapCss(){'));
-  h.run('invalidateSnapshot(); invalidateSnapshot()');
-  assert.equal(scheduled, 1);
-  node.className = 'deco hid';
-  h.run('invalidateSnapshot()');
-  assert.equal(scheduled, 2);
-  map.classList.add('roads-off');
-  h.run('invalidateSnapshot()');
-  assert.equal(scheduled, 3);
-  assert.equal(h.context.snapReady, false);
-  assert.equal(h.context.snapVersion, 3);
 });
 
 test('touch moves batch, pinch transitions flush, and cancellation does not tap', () => {
@@ -282,7 +356,7 @@ test('touch moves batch, pinch transitions flush, and cancellation does not tap'
     type, pointerId, clientX, clientY, pointerType: 'touch', target: map,
   });
   emit('pointerdown', 1, 100);
-  assert.equal(starts,0,'touching the map without moving must not switch to the bitmap');
+  assert.equal(starts,0,'touching the map without moving must not start a gesture');
   emit('pointermove', 1, 110); emit('pointermove', 1, 130);
   assert.equal(renders, 0);
   assert.equal(h.frames.size, 1);
@@ -342,36 +416,17 @@ test('timeline batches the latest year and cancels stale panels on commit or clo
 });
 
 
-test('snapshot work coalesces and suspension releases pending decodes and canvas memory', () => {
-  const h = harness(), idle = new Map(), revoked = [];
-  let id = 0, builds = 0;
-  Object.assign(h.context, {
-    snapTimer: null, snapIdle: null, snapJob: null, snapBusy: false,
-    snapVersion: 1, snapReady: true, snapDirty: false, gesturing: false,
-    snapCv: { width: 2000, height: 1800 }, document: { hidden: false },
-    window: { requestIdleCallback(fn) { idle.set(++id, fn); return id; }, cancelIdleCallback(id) { idle.delete(id); } },
-    URL: { revokeObjectURL(url) { revoked.push(url); } },
-    finishRaster() {}, mapEl: h.element(), buildSnapshot() { builds++; },
-  });
-  h.run(section('function cancelSnapshotSchedule(){', 'function invalidateSnapshot(){'));
-  h.run(section('function scheduleSnapshot(', 'function drawSnap(){'));
-  h.run('scheduleSnapshot(); scheduleSnapshot()');
-  assert.equal(h.timers.size, 1);
-  h.settle(); assert.equal(idle.size, 1);
-  h.run('scheduleSnapshot()');
-  assert.equal(idle.size, 0, 'a replacement also cancels already queued idle work');
-  h.settle();
-  const img = {src:'blob:pending', onload() {}, onerror() {}, removeAttribute() { this.src = ''; }};
-  h.context.snapJob = { img, url: img.src }; h.context.snapBusy = true;
-  h.run('document.hidden = true; suspendSnapshot(); scheduleSnapshot()');
-  assert.equal(idle.size, 0); assert.equal(h.timers.size, 0);
-  assert.equal(h.context.snapCv.width * h.context.snapCv.height, 0);
-  assert.equal(h.context.snapReady, false); assert.equal(h.context.snapJob, null);
-  assert.equal(h.context.snapBusy, false); assert.equal(img.onload, null);
-  assert.equal(img.onerror, null); assert.equal(img.src, '');
-  assert.deepEqual(revoked, ['blob:pending']);
-  h.run('document.hidden = false; scheduleSnapshot()'); h.settle();
-  [...idle.values()][0](); assert.equal(builds, 1);
+test('the page loads the tile engine first and keeps its layer hidden until it takes over', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const tilesAt = html.search(/<script[^>]+src="\/src\/tiles\.js/), appAt = html.search(/<script[^>]+src="\/src\/app\.js/);
+  assert.ok(tilesAt > 0 && appAt > tilesAt, 'tiles.js before app.js');
+  assert.match(html, /<div id="tiles"[^>]*>/);
+  assert.ok(!/id="snap"/.test(html), 'the old snapshot canvas is gone');
+  assert.ok(!/#snap\b/.test(css) && !/#snap\b/.test(source));
+  assert.match(css.replace(/\s+/g, ''), /#map:not\(\.tiled\)#tiles\{display:none\}/);
+  // Tile sources are built from map.css alone; zoom-dependent art must not hide in styles.css.
+  assert.ok(!/(^|[}\s,])\.z-(lo|vlo|mid|hi)\b/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')));
 });
 
 test('map emphasis animations settle instead of repainting indefinitely', () => {

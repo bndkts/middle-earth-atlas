@@ -132,171 +132,80 @@ const EV = []; // timeline event pins
 })();
 
 
-// ---------- raster basemap ----------
-// One bounded preview is reused during gestures. At rest the culled SVG always
-// supplies sharp detail. Never decode a new SVG image for each visited map tile:
-// native SVG documents/layout trees cost much more memory than canvas pixels.
-const snapCv = $('#snap'), snapCtx = snapCv.getContext('2d');
+// ---------- tile basemap ----------
+// The terrain is drawn into cached canvas tiles (src/tiles.js) that are only
+// ever moved with CSS transforms. The inline SVG is shown until the first tiles
+// cover the view, and stays in charge if tiles cannot be made at all.
 const coarsePointer = window.matchMedia('(pointer: coarse)');
-const snapshotBudget = () => !isDesktop() || coarsePointer.matches ? 4e6 : 6e6;
-let snapBudget = snapshotBudget();
-let snapReady = false, snapBusy = false, snapDirty = true, snapTimer = null;
-let snapVersion = 0, snapState = '', snapIdle = null, snapJob = null;
-function cancelSnapshotSchedule(){
-  clearTimeout(snapTimer); snapTimer = null;
-  if (snapIdle != null) window.cancelIdleCallback(snapIdle);
-  snapIdle = null;
-}
-function releaseSnapshotJob(){
-  if (!snapJob) return;
-  const {img, url} = snapJob;
-  img.onload = img.onerror = null;
-  img.removeAttribute('src');
-  URL.revokeObjectURL(url);
-  snapJob = null; snapBusy = false;
-}
-function suspendSnapshot(){
-  cancelSnapshotSchedule(); releaseSnapshotJob();
-  snapVersion++; snapReady = false; snapDirty = true;
-  mapEl.classList.remove('sheet-preview');
-  finishRaster();
-  snapCv.width = snapCv.height = 0;
-  if (gesturing) mapEl.classList.add('fallback');
-}
-function invalidateSnapshot(){
-  const state = [
-    mapEl.classList.contains('roads-off'), mapEl.classList.contains('realms-on'),
-    ...$$('#realms .realm, #terrain .deco').map(el => el.getAttribute('class'))
-  ].join('|');
-  if (state === snapState) return;
-  snapState = state; snapVersion++; snapReady = false;
-  mapEl.classList.remove('sheet-preview');
-  releaseSnapshotJob();
-  // Never show a cached realm or creature from a different timeline/layer state.
-  applyBase(true);
-  if (rastering) finishRaster();
-  if (gesturing) mapEl.classList.add('fallback');
-  scheduleSnapshot(150);
-}
-function snapCss(){
-  const src = document.getElementById('mapcss');
-  const txt = src?.sheet ? [...src.sheet.cssRules].map(rule => rule.cssText).join('\n') : '';
-  const names = new Set(['--land','--paper','--sea','--ink']);
-  txt.replace(/var\(\s*(--[\w-]+)/g, (m, n) => { names.add(n); return m; });
-  const cs = getComputedStyle(document.documentElement);
-  let vars = '';
-  names.forEach(n => { const v = cs.getPropertyValue(n); if (v) vars += n + ':' + v.trim() + ';'; });
-  return ':root,svg{' + vars + '}' + txt;
-}
-function buildSnapshot(){
-  if (snapBusy || !baseEl || document.hidden) return;
-  if (gesturing || rastering || mapEl.classList.contains('sheet-preview')) { scheduleSnapshot(250); return; }
-  snapBusy = true; snapDirty = false;
-  const version = snapVersion;
-  const k = Math.min(1.6, Math.sqrt(snapBudget / (MAPW * MAPH)));
-  const w = Math.round(MAPW * k), h = Math.round(MAPH * k);
-  let url = null;
+const baseEl = $('#tbase'), baseArt = $('#base');
+let vector = true; // the inline terrain is still in the document and painted
+// Without the tile module (a blocked or failed request) the atlas still has to
+// start: an inert engine leaves the inline SVG as the map.
+const noTiles = { live: false, failed: true, index(){}, start(){}, view(){}, settle(){}, resize(){}, suspend(){}, resume(){} };
+const tiles = (() => {
   try {
-    const clone = baseEl.cloneNode(true);
-    clone.removeAttribute('style');
-    clone.setAttribute('viewBox', '0 0 ' + MAPW + ' ' + MAPH);
-    clone.setAttribute('width', w); clone.setAttribute('height', h);
-    clone.querySelectorAll('.bk').forEach(e => e.removeAttribute('style'));
-    const overlay = terrainEl.cloneNode(true);
-    // Keep SVG definitions/clipping and map artwork, but not live labels/routes.
-    overlay.querySelectorAll('.mlabels, #dyn').forEach(e => e.remove());
-    clone.appendChild(overlay);
-    clone.classList.toggle('roads-off', mapEl.classList.contains('roads-off'));
-    clone.classList.toggle('realms-on', mapEl.classList.contains('realms-on'));
-    const st = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-    st.textContent = snapCss() + '\n*{transition:none!important;animation:none!important}';
-    clone.insertBefore(st, clone.firstChild);
-    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
-    url = URL.createObjectURL(blob);
-  } catch (e) { snapBusy = false; console.warn('Terrain cache unavailable; using vector map.', e); return; }
-  const img = new Image();
-  const job = snapJob = {img, url};
-  img.onload = () => {
-    if (snapJob !== job) return;
-    // A decode can finish after another year/layer was selected or a gesture began.
-    if (version !== snapVersion || gesturing || rastering || mapEl.classList.contains('sheet-preview') || document.hidden) {
-      releaseSnapshotJob(); scheduleSnapshot(250); return;
-    }
-    try {
-      snapCv.width = w; snapCv.height = h;
-      snapCtx.drawImage(img, 0, 0, w, h);
-      snapReady = true; drawSnap();
-    } catch (e) { snapReady = false; finishRaster(); }
-    finally { releaseSnapshotJob(); }
-    if (snapDirty) scheduleSnapshot(1500);
-  };
-  img.onerror = () => { if (snapJob === job) releaseSnapshotJob(); };
-  img.src = url;
+    const engine = window.ATLAS_TILES.create({
+      root: $('#tiles'), mapW: MAPW, mapH: MAPH, styles: $('#mapcss'),
+      coarse: !isDesktop() || coarsePointer.matches,
+      // Glyph-heavy layers are stamped with the 2D canvas instead of parsed as SVG.
+      glyphs: '.hills,.mountains,#forest-trees',
+      onLive(){ retireVector(); },
+    });
+    // Measure the artwork while every part of it is still rendered.
+    engine.index(baseEl);
+    return engine;
+  } catch (e) { return noTiles; }
+})();
+function retireVector(){
+  // Detaching ~25,000 rendered shapes is itself a long task: never mid-gesture.
+  if (!vector || gesturing || !tiles.live) return;
+  vector = false;
+  baseArt.remove(); BUCKETS.length = 0;
+  mapEl.classList.add('tiled');
 }
-function scheduleSnapshot(delay){
-  snapDirty = true; cancelSnapshotSchedule();
-  if (document.hidden) return;
-  snapTimer = setTimeout(() => {
-    snapTimer = null;
-    const go = () => { snapIdle = null; buildSnapshot(); };
-    if (window.requestIdleCallback) snapIdle = window.requestIdleCallback(go, { timeout: 2500 });
-    else go();
-  }, delay == null ? 700 : delay);
-}
-function drawSnap(){
-  snapCv.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0) scale(${V.s})`;
-}
+const tileView = () => ({ tx: V.tx, ty: V.ty, s: V.s, width: viewport.width, height: viewport.height });
 
 // ---------- transform ----------
-// Hide the heavy SVG layers while moving, rather than relying on canvas occlusion.
-// Until the persistent cache is ready, retain the original vector fallback.
-let gestureT = null, gesturing = false, rastering = false, swapT = null, fadeT = null, gestureScale = 1;
-function cancelRasterSwap(){
-  if (swapT != null) cancelAnimationFrame(swapT);
-  clearTimeout(fadeT); swapT = null; fadeT = null;
-  mapEl.classList.remove('restoring', 'fading');
-}
-function finishRaster(){
-  cancelRasterSwap();
-  rastering = false; mapEl.classList.remove('rastered');
+// A gesture freezes marker layout and label membership; the map itself is
+// bitmap tiles, so nothing is hidden or swapped while it moves.
+let gestureT = null, gesturing = false, gestureScale = 1;
+let flight = null; // resting view of a running camera animation, so its tiles load ahead
+function restView(s, tx, ty){
+  const keep = { s: V.s, tx: V.tx, ty: V.ty };
+  V.s = s; V.tx = tx; V.ty = ty; clamp();
+  const view = tileView();
+  Object.assign(V, keep);
+  return view;
 }
 function startGesture(){
-  clearTimeout(gestureT); cancelRasterSwap();
+  clearTimeout(gestureT);
   clearTimeout(lodTimer);
+  flight = null;
   if (!gesturing) {
     gestureScale = lastPosS > 0 ? lastPosS : V.s;
     gesturing = true;
-    // Hide the static SVG in the same style update that promotes moving layers.
-    if (snapReady) { drawSnap(); rastering = true; mapEl.classList.add('rastered'); }
     mapEl.classList.add('gesture', 'moving');
-    mapEl.classList.toggle('fallback', !snapReady);
+    // Only the inline SVG needs its fine detail dropped to keep up.
+    if (vector) mapEl.classList.add('fallback');
   }
 }
 function endGesture(delay){
   clearTimeout(gestureT);
   gestureT = setTimeout(() => {
-    gesturing = false;
+    gesturing = false; flight = null;
     mapEl.classList.remove('gesture', 'moving', 'fallback');
     saveView();
     mkLayer.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0)`;
-    applyBase(true);
+    retireVector();
+    if (vector) applyBase(true); else applyZoom();
+    tiles.settle();
     lastLodS = V.s; svgLabelLOD();
     lastLodRun = performance.now(); lodPass(); updateScale();
-    if (rastering) {
-      mapEl.classList.add('restoring');
-      swapT = requestAnimationFrame(() => { swapT = requestAnimationFrame(() => {
-        swapT = null;
-        if (gesturing) return;
-        if (reduceMotion) return finishRaster();
-        mapEl.classList.add('fading');
-        fadeT = setTimeout(finishRaster, 80);
-      }); });
-    }
   }, Math.max(0, delay ?? 40));
 }
 
 let lodTimer = null, lastLodS = 0, lastLodRun = 0, zoomClass = '', zoomVlo = false;
-const terrainEl = $('#terrain'), baseEl = $('#tbase'), worldBase = $('#worldBase'), worldLab = $('#worldLab');
+const worldBase = $('#worldBase'), worldLab = $('#worldLab');
 // Spatial buckets: off-screen groups are display:none'd so paint cost tracks the
 // viewport, not the size of the map.
 const BK = 300;
@@ -332,35 +241,36 @@ function cull(){
     if (v !== b.vis) { b.vis = v; b.el.style.display = v ? '' : 'none'; }
   }
 }
+function applyZoom(){
+  const s = V.s;
+  const zc = s < 0.75 ? 'z-lo' : (s > 2.2 ? 'z-hi' : 'z-mid');
+  if (zc !== zoomClass) { mapEl.classList.remove('z-lo','z-mid','z-hi'); mapEl.classList.add(zc); zoomClass = zc; }
+  const vlo = s < 0.32;
+  if (vlo !== zoomVlo) { mapEl.classList.toggle('z-vlo', vlo); zoomVlo = vlo; }
+}
+// Inline-SVG fallback only: transform, cull and restyle the vector terrain.
 let baseT = '';
 function applyBase(force){
   const s = V.s;
   const t = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
   if (t === baseT && !force) return;
   baseT = t;
-  worldBase.style.transform = t; worldLab.style.transform = t;
-  const zc = s < 0.75 ? 'z-lo' : (s > 2.2 ? 'z-hi' : 'z-mid');
-  if (zc !== zoomClass) { mapEl.classList.remove('z-lo','z-mid','z-hi'); mapEl.classList.add(zc); zoomClass = zc; }
-  const vlo = s < 0.32;
-  if (vlo !== zoomVlo) { mapEl.classList.toggle('z-vlo', vlo); zoomVlo = vlo; }
+  worldBase.style.transform = t;
+  applyZoom();
   cull();
   baseEl.style.setProperty('--zs', (1 / Math.min(4, Math.max(1, s / 2.2))).toFixed(2));
 }
 function apply(){
   const s = V.s;
-  world.style.transform = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
+  const t = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
+  world.style.transform = t; worldLab.style.transform = t;
   // Freeze marker membership and layout; one parent transform follows a pinch.
   mkLayer.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0)` +
     (gesturing ? ` scale(${s / gestureScale})` : '');
   if (!gesturing) placeMarkers();
-  const raster = gesturing && snapReady;
-  if (raster) {
-    drawSnap();
-    if (!rastering) { rastering = true; mapEl.classList.add('rastered'); }
-  } else {
-    applyBase();
-    if (snapReady) drawSnap();
-  }
+  tiles.view(tileView(), flight);
+  // Restyling for a zoom class waits for the gesture to end, like the labels.
+  if (vector) applyBase(); else if (!gesturing) applyZoom();
   // Changing SVG label membership would invalidate the composited overlay mid-zoom.
   if (!gesturing && Math.abs(s - lastLodS) / (lastLodS || 1) > 0.12) { lastLodS = s; svgLabelLOD(); }
   if (!gesturing) { clearTimeout(lodTimer); lodTimer = setTimeout(() => { lastLodRun = performance.now(); lodPass(); }, 70); }
@@ -393,6 +303,7 @@ function zoomAnim(f, ax, ay, dur){ // eased version of zoomAt for taps and butto
   const s0 = V.s, s1 = Math.min(V.max, Math.max(V.min, s0 * f));
   const mx = (ax - V.tx) / s0, my = (ay - V.ty) / s0, t0 = performance.now(), D = dur || 280;
   startGesture();
+  flight = restView(s1, ax - mx * s1, ay - my * s1);
   function step(now){
     const t = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - t, 3);
     const s = Math.exp(Math.log(s0) + (Math.log(s1) - Math.log(s0)) * e);
@@ -424,6 +335,7 @@ function flyTo(mx, my, ts, dur){ // map coords -> centre, target scale
   const D = reduceMotion ? 0 : (dur || Math.min(1300, 450 + dist * 0.25));
   const t0 = performance.now();
   startGesture();
+  flight = restView(s1, tx1, ty1);
   const ls0 = Math.log(s0), ls1 = Math.log(s1);
   // zoom-out bump for long hops
   const bump = dist > 500 ? Math.min(0.9, dist / 3000) : 0;
@@ -652,7 +564,7 @@ function updateScale(){
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, tx: V.tx, ty: V.ty, s: V.s }; moved = false; lastMove = { x: e.clientX, y: e.clientY, t: performance.now() }; vel = [0,0]; }
     else if (pts.size === 2) { const [a, b] = [...pts.values()]; start = { d: Math.hypot(a.x-b.x, a.y-b.y), mx: (a.x+b.x)/2, my: (a.y+b.y)/2, tx: V.tx, ty: V.ty, s: V.s }; moved = true; }
     mapEl.classList.add('dragging');
-    if (gesturing || rastering) startGesture();
+    if (gesturing) startGesture();
   });
   mapEl.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
@@ -766,10 +678,8 @@ window.addEventListener('resize', () => {
   // Do not interrupt a place flight and adopt its intermediate zoom in that case.
   if (viewport.width === window.innerWidth && viewport.height === window.innerHeight) { measureToolbar(); return; }
   const [cx,cy]=visibleCenter(), anchor={x:(cx-V.tx)/V.s,y:(cy-V.ty)/V.s};
-  if (!gesturing) finishRaster();
   measureViewport();
-  const budget = snapshotBudget();
-  if (budget !== snapBudget) { snapBudget = budget; scheduleSnapshot(); }
+  tiles.resize();
   clamp(); apply();
   requestAnimationFrame(()=>{
     if(activeChapter) fitChapter(activeChapter);
@@ -797,16 +707,12 @@ function setSheet(st, preserveScroll = false){
   cancelSheetDrag = () => {
     if (frame != null) cancelAnimationFrame(frame);
     frame = null; pointerId = null; sheet.classList.remove('drag');
-    mapEl.classList.remove('sheet-preview');
   };
   function down(e){
     if (isDesktop() || pointerId != null) return;
     y0 = top = sheet.getBoundingClientRect().top;
     pointerId = e.pointerId; sy = lastY = e.clientY; lastT = performance.now(); vy = 0;
     sheet.classList.add('drag');
-    // Reuse the bounded movement cache: a visible SVG makes Chrome rebuild its
-    // large paint-property tree even when only the sheet above it moves.
-    if (snapReady && !gesturing && !rastering) { drawSnap(); mapEl.classList.add('sheet-preview'); }
     (e.currentTarget || grab).setPointerCapture(e.pointerId);
   }
   function move(e){
@@ -859,7 +765,7 @@ function loadDetails(){
 }
 function warmDetails(){
   if (detailLayer || detailLoading || document.hidden || LAYERS.details === false) return;
-  if (gesturing || rastering) { setTimeout(warmDetails, 1500); return; }
+  if (gesturing) { setTimeout(warmDetails, 1500); return; }
   if (navigator.connection?.saveData) return;
   if (window.requestIdleCallback) requestIdleCallback(() => {
     if (!gesturing && !document.hidden) loadDetails(); else setTimeout(warmDetails, 1500);
@@ -1169,7 +1075,6 @@ function applyLayers(){
 function updateRealms(){ const y = tlOn ? tlYear : 3019; $$('#realms .realm').forEach(r => { const f = r.dataset.from != null ? +r.dataset.from : null, t = r.dataset.to != null ? +r.dataset.to : null; r.classList.toggle('on', (f == null || f <= y) && (t == null || t >= y)); });
   // dated decorations (Smaug, the Eye, the Watcher…) follow the timeline; with it off they are shown as legend
   $$('#terrain .deco[data-from],#terrain .deco[data-to]').forEach(g => { const f = g.dataset.from != null ? +g.dataset.from : null, t = g.dataset.to != null ? +g.dataset.to : null; g.classList.toggle('hid', tlOn && !((f == null || f <= y) && (t == null || t >= y))); });
-  invalidateSnapshot();
 }
 function renderLayers(){
   const el = $('#m-layers');
@@ -1407,7 +1312,6 @@ function showEvent(ev){
 // ---------- toast ----------
 let toastT; function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700); }
 
-window.__fly = flyTo;
 // ---------- desktop niceties ----------
 (function desktop(){
   // hovering a place in the panel marks it on the map
@@ -1456,16 +1360,19 @@ renderExplore(); renderLayers(); applyLayers();
   const saved = store.get('view');
   const h = homeView();
   if (saved && saved.s) { Object.assign(V, saved); } else Object.assign(V, h);
-  clamp(); apply(); svgLabelLOD(); lodPass(); setSheet('peek'); scheduleSnapshot(400);
+  clamp(); apply(); svgLabelLOD(); lodPass(); setSheet('peek');
+  // Let the inline map paint first; tiles take over a moment later.
+  const startTiles = () => { if (!document.hidden) tiles.start(); };
+  if (window.requestIdleCallback) requestIdleCallback(startTiles, { timeout: 600 }); else setTimeout(startTiles, 200);
   setTimeout(warmDetails, 1800);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { saveView(); suspendSnapshot(); }
-    else { if (!snapReady) scheduleSnapshot(700); warmDetails(); }
+    if (document.hidden) { saveView(); tiles.suspend(); }
+    else { tiles.start(); tiles.resume(); warmDetails(); }
   });
-  window.addEventListener('pageshow', () => { if (!snapReady) scheduleSnapshot(700); });
+  window.addEventListener('pageshow', () => { if (!document.hidden) { tiles.start(); tiles.resume(); } });
   const measure = () => requestAnimationFrame(() => { measureLabels(); lodPass(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure); else setTimeout(measure, 800);
-  window.addEventListener('pagehide', () => { saveView(); suspendSnapshot(); });
+  window.addEventListener('pagehide', () => { saveView(); tiles.suspend(); });
 })();
 restoreURL();
 })();
