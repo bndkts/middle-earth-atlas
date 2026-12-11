@@ -206,6 +206,32 @@ test('the inline terrain is retired once, after tiles are live and never mid-ges
   assert.equal(removed, 1, 'only once');
 });
 
+test('without a usable tile module the inline map stays in charge', () => {
+  const cases = {
+    'tiles.js never loaded': {},
+    'create throws': { ATLAS_TILES: { create() { throw new Error('no canvas'); } } },
+    'index throws': { ATLAS_TILES: { create: () => ({ ...tileEngine(), live: true, index() { throw new Error('no bounds'); } }) } },
+  };
+  for (const [name, win] of Object.entries(cases)) {
+    const h = harness(), map = h.element();
+    let removed = 0;
+    h.context.$('#base').remove = () => removed++;
+    Object.assign(h.context, {
+      mapEl: map, MAPW: 2600, MAPH: 2300, isDesktop: () => false, coarsePointer: { matches: true },
+      BUCKETS: [{}], gesturing: false, window: win,
+    });
+    h.run(section('const baseEl =', 'const tileView ='));
+    assert.equal(h.run('tiles.live'), false, name);
+    assert.equal(h.run('tiles.failed'), true, name);
+    // Everything app.js asks of the engine is a harmless no-op.
+    h.run("tiles.index(); tiles.start(); tiles.view({}, null); tiles.settle(); tiles.resize(); tiles.suspend(); tiles.resume()");
+    h.run('retireVector()');
+    assert.equal(removed, 0, name + ': the inline art is never detached');
+    assert.ok(!map.classList.contains('tiled'), name);
+    assert.equal(h.run('vector'), true, name);
+  }
+});
+
 function gestureHarness(vector) {
   const h = harness(), map = h.element(), calls = [], tiles = tileEngine(calls);
   Object.assign(h.context, {

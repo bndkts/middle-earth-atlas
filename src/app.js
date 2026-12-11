@@ -139,15 +139,23 @@ const EV = []; // timeline event pins
 const coarsePointer = window.matchMedia('(pointer: coarse)');
 const baseEl = $('#tbase'), baseArt = $('#base');
 let vector = true; // the inline terrain is still in the document and painted
-const tiles = window.ATLAS_TILES.create({
-  root: $('#tiles'), mapW: MAPW, mapH: MAPH, styles: $('#mapcss'),
-  coarse: !isDesktop() || coarsePointer.matches,
-  // Glyph-heavy layers are stamped with the 2D canvas instead of parsed as SVG.
-  glyphs: '.hills,.mountains,#forest-trees',
-  onLive(){ retireVector(); },
-});
-// Measure the artwork while every part of it is still rendered.
-tiles.index(baseEl);
+// Without the tile module (a blocked or failed request) the atlas still has to
+// start: an inert engine leaves the inline SVG as the map.
+const noTiles = { live: false, failed: true, index(){}, start(){}, view(){}, settle(){}, resize(){}, suspend(){}, resume(){} };
+const tiles = (() => {
+  try {
+    const engine = window.ATLAS_TILES.create({
+      root: $('#tiles'), mapW: MAPW, mapH: MAPH, styles: $('#mapcss'),
+      coarse: !isDesktop() || coarsePointer.matches,
+      // Glyph-heavy layers are stamped with the 2D canvas instead of parsed as SVG.
+      glyphs: '.hills,.mountains,#forest-trees',
+      onLive(){ retireVector(); },
+    });
+    // Measure the artwork while every part of it is still rendered.
+    engine.index(baseEl);
+    return engine;
+  } catch (e) { return noTiles; }
+})();
 function retireVector(){
   // Detaching ~25,000 rendered shapes is itself a long task: never mid-gesture.
   if (!vector || gesturing || !tiles.live) return;

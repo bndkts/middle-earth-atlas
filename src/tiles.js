@@ -99,7 +99,7 @@ function create(o) {
   let sources = [], building = false, failures = 0, clock = 0, msPerKB = 0.05;
   let cur = null, hold = [], zc = 0, needed = new Set(), queue = [], fresh = [];
   let view = null, hint = null, lastMove = 0, lastScale = 0;
-  let raf = 0, settleT = null, idleT = null, doneT = null;
+  let raf = 0, settleT = null, idleT = null, doneT = null, retryT = null, retryAt = 0;
   let bgReady = false, drawMs = 0, error = '';
   // Canvas glyphs: where they sit in the document, and how they are styled.
   const chains = new Map(), ctxs = [], ctxIndex = new Map(), sigs = [], sigIndex = new Map(), syms = new Map(), styles = new Map();
@@ -767,13 +767,21 @@ function create(o) {
     const budget = interacting ? 5 : 10;
     let waiting = false;
     while (queue.length) {
+      if (t0 < retryAt) { waiting = true; break; }
       const q = queue[0], srcs = sourcesFor(q.layer, q.rect, wantRegion(q.layer), interacting);
       if (!srcs) { waiting = true; break; }
-      queue.shift();
       let ok = false;
       const t1 = now();
       try { ok = drawTile(q, srcs); } catch (e) { ok = false; error = String((e && e.stack) || e); }
-      if (!ok) { if (++failures > 4) { fail(); return; } break; }
+      if (!ok) {
+        // The tile stays queued, so a passing failure heals without a new plan.
+        if (++failures > 4) { fail(); return; }
+        const wait = 120 * failures;
+        retryAt = t0 + wait; waiting = true;
+        clearTimeout(retryT); retryT = setTimeout(kick, wait + 5);
+        break;
+      }
+      queue.shift(); failures = 0;
       drawMs = drawMs ? drawMs * 0.7 + (now() - t1) * 0.3 : now() - t1;
       if (now() - t0 > budget) break;
     }
@@ -827,7 +835,7 @@ function create(o) {
     suspend() {
       suspended = true;
       if (raf) { global.cancelAnimationFrame(raf); raf = 0; }
-      clearTimeout(settleT); clearTimeout(idleT); clearTimeout(doneT);
+      clearTimeout(settleT); clearTimeout(idleT); clearTimeout(doneT); clearTimeout(retryT);
       for (const src of sources) release(src);
       sources = []; building = false;
     },
