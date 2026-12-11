@@ -767,7 +767,8 @@ function create(o) {
     const budget = interacting ? 5 : 10;
     let waiting = false;
     while (queue.length) {
-      if (t0 < retryAt) { waiting = true; break; }
+      // Whatever became of the timer, a pending retry always has one armed.
+      if (t0 < retryAt) { waiting = true; clearTimeout(retryT); retryT = setTimeout(kick, retryAt - t0 + 5); break; }
       const q = queue[0], srcs = sourcesFor(q.layer, q.rect, wantRegion(q.layer), interacting);
       if (!srcs) { waiting = true; break; }
       let ok = false;
@@ -787,8 +788,9 @@ function create(o) {
     }
     evict();
     const served = !!cur && !hint && cur.L === levelFor(view.s, dpr) && cur.variant === variantFor(view.s, cur.variant) && complete();
-    // The backdrop needs whole-map sources; fetch them once the view is served.
-    if (!bgReady && !interacting && (served || !queue.length)) backdrop();
+    // The backdrop needs whole-map sources; fetch them once the view is served
+    // and the map has come to rest.
+    if (!bgReady && (served || !queue.length)) { if (interacting) armIdle(); else backdrop(); }
     if (failed) return;
     if (served) {
       for (const k of hold) { const layer = layers.get(k); if (layer) show(layer, false); }
@@ -835,7 +837,8 @@ function create(o) {
     suspend() {
       suspended = true;
       if (raf) { global.cancelAnimationFrame(raf); raf = 0; }
-      clearTimeout(settleT); clearTimeout(idleT); clearTimeout(doneT); clearTimeout(retryT);
+      clearTimeout(settleT); clearTimeout(idleT); clearTimeout(doneT);
+      clearTimeout(retryT); retryAt = 0; // a returning tab retries at once
       for (const src of sources) release(src);
       sources = []; building = false;
     },
