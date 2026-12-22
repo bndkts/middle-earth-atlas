@@ -116,14 +116,15 @@ test('regional watercolours have transparent edges and stay under the lakes',()=
 
 test('each peak has a distinct ridge, shade and hatching for the canvas renderer',()=>{
   const crests=new Set();
-  for(const id of ['pk0','pk1','pk2','pk3','pks']){
+  const families=['mm','wm','gm','bm','mp'].flatMap(art=>[0,1,2,3].map(n=>art+n));
+  for(const id of families){
     const group=html.split('<g id="'+id+'">')[1].split('</g>')[0];
     const ridge=group.match(/class="pkl" d="([^"]+)"/)[1];
     crests.add(ridge);
     assert.ok(group.includes('class="pkf" d="'+ridge+'Z"'));
     for(const layer of ['pks','pkh','pkk']) assert.ok(group.includes('class="'+layer+'"'));
   }
-  assert.equal(crests.size,5);
+  assert.equal(crests.size,families.length);
 });
 
 test('both road bridges follow their recorded timeline window',()=>{

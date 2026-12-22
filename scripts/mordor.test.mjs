@@ -12,7 +12,8 @@ test('Mordor is generated and a second pass changes nothing',()=>{
 
 test('every peak and hill keeps its place, scale and cull bucket',()=>{
   const relief=[...html.matchAll(/<g class="bk" data-b="([^"]+)">(.*?)<\/g>/g)].flatMap(([,bucket,body])=>
-    [...body.matchAll(/<use href="#(pk|mp|hl)\w" transform="([^"]+)"/g)].map(m=>`${m[1]==='mp'?'pk':m[1]}|${bucket}|${m[2]}`));
+    [...body.matchAll(/<use href="#([\w-]+)" transform="([^"]+)"[^>]*>/g)].filter(m=>/^(hl|em)\d$/.test(m[1])||/\brg-/.test(m[0]))
+      .map(m=>`${/^(hl|em)\d$/.test(m[1])?'hl':'pk'}|${bucket}|${m[2]}`));
   assert.equal(relief.length,2292);
   assert.equal(createHash('sha256').update(relief.join('\n')).digest('hex').slice(0,16),'37316248fa794c06',
     'relief moved; update this digest only for a deliberate change of the map');

@@ -63,7 +63,7 @@
    `.z-hi .pkl` never matches: only inherited variables such as --zs get through. */
 .hlground{fill:var(--hill,var(--land))}
 .hlshade{fill:var(--ink-warm);opacity:var(--hill-shade,.12)}
-.hll{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-linejoin:round}
+.hll{fill:none;stroke:var(--hill-ink,var(--ink));stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-linejoin:round}
 .hlh{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .23px);opacity:.55;stroke-linecap:round}
 .menv{fill:var(--peak-shade);opacity:.08;stroke:none}
 .z-mid .menv{opacity:.05}.z-hi .menv{display:none}
@@ -74,8 +74,47 @@
 .rg-mordor.rg-low{--peak:#a08f83;--peak-shade:#5b4c47;--peak-depth:.7}
 /* Inside the fence the ground is dark: low relief sinks into it. */
 .rg-mordor.rg-ash{--hill:#7d6e65}.rg-mordor.rg-low.rg-ash{--peak:#7d6d63;--peak-shade:#443734}
-.pkl{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * var(--ridge,.9px));stroke-linejoin:round;stroke-linecap:round}
-.pkh{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * var(--hatch,.34px));opacity:.78;stroke-linecap:round}
+/* Every range has its own stone; foothills step back so the main ridge leads. */
+.rg-low:not(.rg-mordor){--peak-ink:#7b6a53;--peak-depth:.5}
+.rg-misty{--peak:#b3b8b7;--peak-shade:#3b4147;--peak-depth:.86;--hill:#dcd6c1;--hill-ink:#7d705c}
+.rg-angmar{--peak:#a09d9b;--peak-shade:#312e34;--peak-depth:.86;--snow:#d2d0cb;--hill:#c3bcae;--hill-ink:#6b6158}
+.rg-misty.d2{--peak:#c4c8c4;--peak-shade:#505960;--peak-depth:.8}
+.rg-misty.d3{--peak:#cdcfc7;--peak-shade:#677177;--peak-depth:.7;--peak-ink:#5f5244}
+.rg-angmar.d3{--peak:#aba8a5;--peak-shade:#4a484f;--peak-depth:.76}
+.rg-misty.rg-low{--peak:#d6d3c8;--peak-shade:#8a8c8b;--peak-depth:.55;--peak-ink:#8a7d6a}
+.rg-angmar.rg-low{--peak:#c0bab0;--peak-shade:#77747a;--peak-depth:.6;--peak-ink:#76695f}
+.pkl.great{stroke-width:calc(var(--zs,1) * .4px)}
+.pkh.great{stroke-width:calc(var(--zs,1) * .17px)}
+.pkk.great{stroke-width:calc(var(--zs,1) * .2px)}
+.pkl.tall{stroke-width:calc(var(--zs,1) * .62px)}
+.pkh.tall{stroke-width:calc(var(--zs,1) * .25px)}
+.pkk.tall{stroke-width:calc(var(--zs,1) * .32px)}
+.pkmist{fill:#e2ded2;opacity:.8}
+.pkred{fill:#8c4835;opacity:.48}
+.z-lo .rg-misty,.z-lo .rg-angmar{--ridge:.85px;--hatch:.36px}
+.rg-white{--peak:#ddd4c1;--peak-shade:#5c7590;--peak-depth:.58;--snow:#fefdf9;--peak-ink:#43382f;--ridge:.95px;--hatch:.3px;--hill:#e2dac5;--hill-shade:.15}
+.rg-white.rg-low{--peak:#e4dcca;--peak-shade:#75879a;--peak-depth:.5;--snow:#f9f6ee;--peak-ink:#7a6c5b}
+.rg-grey{--peak:#b3b1a7;--peak-shade:#4a4944;--peak-depth:.72;--peak-ink:#4a4036;--snow:#e6e3d8;--hill:#c2bfae;--hill-shade:.24;--hill-ink:#6d675a;--ink-warm:#56524a}
+.rg-grey.rg-low{--peak:#b9b7ab;--peak-shade:#615f57;--peak-ink:#746d60;--peak-depth:.46}
+.rg-iron{--peak:#b47a56;--peak-shade:#572a1b;--peak-depth:.78;--snow:#cb9570;--hill:#c69873;--hill-shade:.3;--hill-ink:#7a4c35;--ink-warm:#6b3a26}
+.rg-iron.rg-low{--peak:#bd8963;--peak-shade:#763c27;--peak-ink:#70422c;--peak-depth:.62}
+.rg-duir{--peak:#516551;--peak-shade:#17261a;--peak-depth:.76;--peak-ink:#222d20;--snow:#687c65;--hill:#51664f;--hill-shade:.4;--hill-ink:#263322;--ink-warm:#1d281b}
+.rg-duir.rg-low{--peak:#556a53;--peak-shade:#1f2f20;--peak-ink:#2a3727;--peak-depth:.6}
+.rg-blue{--peak:#b4c2ca;--peak-shade:#566d7e;--peak-depth:.62;--peak-ink:#4a4642;--hill:#d3d8c8;--hill-ink:#6b6a5a;--hill-shade:.14}
+.rg-blue.rg-low{--peak:#c5cecd;--peak-shade:#6d8390;--peak-depth:.5;--peak-ink:#7b7e7d;--snow:#d6dbd7}
+.rg-lonely{--peak:#c3c1b8;--peak-shade:#454b50;--peak-depth:.78}
+/* hill countries */
+.rg-shire{--hill:#bfcc8c;--hill-shade:.3;--hill-ink:#66693d;--ink-warm:#7d8a45}
+.rg-downs{--hill:#d5dab0;--hill-shade:.3;--hill-ink:#7a7a50;--ink-warm:#97995f}
+.rg-moor{--hill:#c4b69f;--hill-shade:.4;--hill-ink:#65534b;--ink-warm:#7a5966}
+.rg-dun{--hill:#d2c593;--hill-shade:.28;--hill-ink:#74663f;--ink-warm:#8a7440}
+.rg-green{--hill:#c5d097;--hill-shade:.3;--hill-ink:#676b3e;--ink-warm:#7f8a4a}
+.rg-wold{--hill:#d3d096;--hill-shade:.26;--hill-ink:#76703f;--ink-warm:#8a8546}
+.rg-brown{--hill:#bf9f73;--hill-shade:.32;--hill-ink:#6f5538;--ink-warm:#7a5a38}
+.rg-steppe{--hill:#e0cd9a;--hill-shade:.26;--hill-ink:#82693d;--ink-warm:#977a45}
+.rg-muil{--hill:#cfc3aa;--hill-shade:.5;--hill-ink:#4e4136;--ink-warm:#67584a}
+.pkl{fill:none;stroke:var(--peak-ink,var(--ink));stroke-width:calc(var(--zs,1) * var(--ridge,.9px));stroke-linejoin:round;stroke-linecap:round}
+.pkh{fill:none;stroke:var(--peak-ink,var(--ink));stroke-width:calc(var(--zs,1) * var(--hatch,.34px));opacity:.78;stroke-linecap:round}
 .pkk{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .5px);opacity:.55;stroke-linecap:round}
 .pksnow{fill:var(--snow);stroke:none}
 .doomf{fill:var(--doom)}.lava{fill:#d8471f}
@@ -99,6 +138,43 @@
 .smoke-plume{fill:var(--ink);opacity:.13}
 .smoke-faint{opacity:.07}
 .smoke{fill:none;stroke:var(--ink);stroke-width:.35;opacity:.2;stroke-linecap:round}
+/* ground details of the open countries (symbols gd-*, scattered by refine-regions.mjs) */
+.gd-straw{fill:#c79c45;opacity:.5}
+.gd-blade{fill:none;stroke:#77602c;stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;opacity:.8}
+.gd-sheen{fill:none;stroke:#f8e8b8;stroke-width:calc(var(--zs,1) * 1.1px);stroke-linecap:round;opacity:.75}
+.gd-bend{fill:none;stroke:#8a6d33;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;opacity:.55}
+.gd-char{fill:#40332c;opacity:.8}
+.gd-scorch{fill:#5a4334;opacity:.2}
+.gd-fissure{fill:none;stroke:#40332c;stroke-width:calc(var(--zs,1) * .55px);stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+.gd-lip{fill:none;stroke:#e6d9bd;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;opacity:.6}
+.gd-snow{fill:#f6f4ec;opacity:.9}
+.gd-lee{fill:#8799a0;opacity:.42}
+.gd-frost{fill:none;stroke:#6b7a80;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.gd-stalk{fill:none;stroke:#6b4f30;stroke-width:calc(var(--zs,1) * .5px);stroke-linecap:round;stroke-linejoin:round;opacity:.78}
+.gd-furrow{fill:none;stroke:#6b4a2c;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;opacity:.5}
+.gd-bare{fill:#8d6238;opacity:.16}
+.gd-stone{fill:#b9ad9a}
+.gd-stone-dark{fill:#5b5047;opacity:.7}
+.gd-turf{fill:#b3ab85}
+.gd-shade{fill:#5b5138;opacity:.38}
+.gd-edge{fill:none;stroke:#4a3e34;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.gd-ripple{fill:none;stroke:#9c6237;stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;opacity:.5}
+.gd-slab{fill:#cfa27a}
+.gd-slab-dark{fill:#82492e;opacity:.55}
+.gd-strata{fill:none;stroke:#6b4129;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.gd-plume{fill:#faf0d0;stroke:#a5854c;stroke-width:calc(var(--zs,1) * .25px);stroke-linejoin:round}
+.gd-root{fill:#a98246;opacity:.28}
+.gd-stem{fill:none;stroke:#77592c;stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;opacity:.8}
+.gd-heather{fill:#947673;opacity:.72}
+.gd-heath-dark{fill:#4f3d3f;opacity:.36}
+.gd-sprig{fill:none;stroke:#574340;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;opacity:.7}
+.gd-scree{fill:#c9c8c0;stroke:#4f5150;stroke-width:calc(var(--zs,1) * .3px);stroke-linejoin:round}
+.gd-scree-dark{fill:#535c62;opacity:.65}
+.gd-grit{fill:none;stroke:#4d5760;stroke-width:calc(var(--zs,1) * .7px);stroke-linecap:round;opacity:.6}
+.gd-hedge{fill:#7f9156;opacity:.85}
+.gd-hedge-line{fill:none;stroke:#47542f;stroke-width:calc(var(--zs,1) * .35px);stroke-linecap:round;opacity:.75}
+.gd-wall{fill:#c0b394}
+.gd-joint{fill:none;stroke:#5c5039;stroke-width:calc(var(--zs,1) * .3px);stroke-linecap:round;opacity:.75}
 /* rivers, roads */
 /* Draw every bank first, then all connected water above it. */
 .river-banks{--river-bank:var(--land)}
@@ -160,6 +236,7 @@
    and glyph sub-detail (hatching, skirts, hachures) goes with them. */
 .z-vlo .d2,.z-vlo .d3{display:none}
 .z-vlo .peaks .rg-mordor:not(.rg-low){display:inline} /* the black fence stays closed on a phone */
+.z-vlo .peaks .d2:not(.rg-low){display:inline} /* and no other range breaks up into bare shade */
 .z-vlo .pkh,.z-vlo .pkk,.z-vlo .hlh,.z-vlo .mwater,.z-vlo .mreed,.z-vlo .fcell,.z-vlo .fhatch{display:none}
 .z-lo .pkk{display:none}
 .z-lo .mountains{--ridge:1.15px;--hatch:.53px}
