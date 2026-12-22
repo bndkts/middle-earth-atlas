@@ -125,3 +125,9 @@ test('each peak has a distinct ridge, shade and hatching for the canvas renderer
   }
   assert.equal(crests.size,5);
 });
+
+test('both road bridges follow their recorded timeline window',()=>{
+  const bridges=[...html.matchAll(/<use href="#stone-crossing"[^>]+>/g)];
+  assert.equal(bridges.length,2);
+  for(const [bridge] of bridges) assert.match(bridge,/class="deco" data-from="-121"/);
+});
