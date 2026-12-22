@@ -15,7 +15,7 @@ test('the atlas registers a root-scoped service worker',()=>{
 
 test('the service worker precaches the complete interactive shell',()=>{
   const worker=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
-  for(const asset of ['/', '/offline.html', '/src/data.js?v=atlas-3', '/src/chapters.js', '/src/reading.js', '/src/tiles.js?v=atlas-4', '/src/app.js?v=atlas-8', '/src/details.mjs?v=atlas-7', '/src/styles.css?v=atlas-8', '/src/map.css?v=atlas-8', '/src/images.js', '/assets/texture.png']){
+  for(const asset of ['/', '/offline.html', '/src/data.js?v=atlas-3', '/src/chapters.js', '/src/reading.js', '/src/tiles.js?v=atlas-5', '/src/app.js?v=atlas-8', '/src/details.mjs?v=atlas-7', '/src/styles.css?v=atlas-8', '/src/map.css?v=atlas-8', '/src/images.js', '/assets/texture.png']){
     assert.ok(worker.includes(JSON.stringify(asset)),asset);
   }
   assert.match(worker,/const CACHE=CACHE_PREFIX\+'2026-12-atlas-8'/);
@@ -28,7 +28,7 @@ test('every versioned script the page loads is precached under the same URL',()=
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const worker=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
   const scripts=[...html.matchAll(/<script[^>]+src="(\/src\/[^"]+\?v=[^"]+)"/g)].map(m=>m[1]);
-  assert.ok(scripts.includes('/src/tiles.js?v=atlas-4'));
+  assert.ok(scripts.includes('/src/tiles.js?v=atlas-5'));
   for(const src of scripts) assert.ok(worker.includes(JSON.stringify(src)),src);
 });
 

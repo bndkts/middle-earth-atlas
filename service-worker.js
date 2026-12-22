@@ -13,7 +13,7 @@ const CORE=[
   "/src/publication.js",
   "/src/url-state.js",
   "/src/images.js",
-  "/src/tiles.js?v=atlas-4",
+  "/src/tiles.js?v=atlas-5",
   "/src/app.js?v=atlas-8",
   "/src/details.mjs?v=atlas-7",
   "/src/styles.css?v=atlas-8",

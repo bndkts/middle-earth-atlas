@@ -817,6 +817,10 @@ function create(o) {
     index,
     start() {
       if (started || failed || !items) return;
+      // WebKit may run deferred scripts before the page's styles apply. Colours
+      // read now would all be missing and every tile black: the app calls
+      // start() again on pageshow, once everything has loaded.
+      if (doc.readyState === 'interactive' && !global.getComputedStyle(doc.documentElement).getPropertyValue('--land')) return;
       try { rules = readRules(); readGlyphs(); checkChains(); css = readCss(rules, serialize()); } catch (e) { fail(e); return; }
       started = true; plan();
     },
