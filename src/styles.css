@@ -62,14 +62,14 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
 /* dynamic svg (routes, directions) */
 /* The world is magnified by a CSS transform, so sizes here are screen pixels
-   times --route-px (one screen pixel in map units, set when the zoom settles). */
+   times --route-px (one screen pixel in map units, updated in steps while zooming). */
 #dyn{--route-px:1}
 .jr,.jr-glow,.jr-prog,.dirline{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .jr{stroke-width:calc(3px * var(--route-px));opacity:.9;stroke-dasharray:calc(8px * var(--route-px)) calc(5.5px * var(--route-px))}
 .jr-glow{stroke:var(--halo);stroke-width:calc(6px * var(--route-px));opacity:.6}
 .jr-prog{stroke-width:calc(4px * var(--route-px));opacity:.95}
 .jr-pt,.dirend{transform-box:fill-box;transform-origin:center;transform:scale(var(--route-px));stroke-width:2}
-.jr-pt{fill:var(--halo)}
+.jr-pt{fill:var(--halo);transform:scale(clamp(calc(.55 * var(--route-px)),.8333,var(--route-px)))} /* smaller in the overview, where stops crowd */
 .dirline{stroke:var(--accent);stroke-width:calc(2.5px * var(--route-px));stroke-dasharray:calc(2px * var(--route-px)) calc(6px * var(--route-px))}
 .dirend{fill:var(--accent);stroke:var(--halo)}
 /* ---------- markers ---------- */

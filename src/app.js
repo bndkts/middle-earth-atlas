@@ -247,7 +247,7 @@ function endGesture(delay){
   }, Math.max(0, delay ?? 40));
 }
 
-let lodTimer = null, lastLodS = 0, lastLodRun = 0, zoomClass = '', zoomVlo = false;
+let lodTimer = null, lastLodS = 0, lastLodRun = 0, zoomClass = '', zoomVlo = false, routeS = 1;
 const worldBase = $('#worldBase'), worldLab = $('#worldLab');
 // Spatial buckets: off-screen groups are display:none'd so paint cost tracks the
 // viewport, not the size of the map.
@@ -308,6 +308,8 @@ function apply(){
   const s = V.s;
   const t = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
   world.style.transform = t; worldLab.style.transform = t;
+  // Steps keep a route near its width while the scale runs; svgLabelLOD settles it.
+  if (Math.abs(Math.log(s / routeS)) > 0.4) setRouteScale(s);
   // Freeze marker membership and layout; one parent transform follows a pinch.
   mkLayer.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0)` +
     (gesturing ? ` scale(${s / gestureScale})` : '');
@@ -381,7 +383,6 @@ function flyTo(mx, my, ts, dur){ // map coords -> centre, target scale
   const t0 = performance.now();
   startGesture();
   flight = restView(s1, tx1, ty1);
-  setRouteScale(flight.s); // drawn for the arrival, so a road does not swell on the way
   const ls0 = Math.log(s0), ls1 = Math.log(s1);
   // zoom-out bump for long hops
   const bump = dist > 500 ? Math.min(0.9, dist / 3000) : 0;
@@ -576,7 +577,7 @@ function measureLabels(){
   LBL_MEASURED = true;
 }
 // Routes keep their width on screen: one screen pixel, in map units.
-function setRouteScale(s){ dyn.style.setProperty('--route-px', (1 / s).toFixed(4)); }
+function setRouteScale(s){ routeS = s; dyn.style.setProperty('--route-px', (1 / s).toFixed(4)); }
 function svgLabelLOD(){
   if (gesturing) return;
   setRouteScale(V.s);

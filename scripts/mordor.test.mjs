@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {refine,inside,REGION} from './refine-mordor.mjs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -7,6 +8,14 @@ const css=readFileSync(new URL('../src/map.css',import.meta.url),'utf8');
 
 test('Mordor is generated and a second pass changes nothing',()=>{
   assert.ok(refine(html)===html,'run node scripts/refine-mordor.mjs --write');
+});
+
+test('every peak and hill keeps its place, scale and cull bucket',()=>{
+  const relief=[...html.matchAll(/<g class="bk" data-b="([^"]+)">(.*?)<\/g>/g)].flatMap(([,bucket,body])=>
+    [...body.matchAll(/<use href="#(pk|mp|hl)\w" transform="([^"]+)"/g)].map(m=>`${m[1]==='mp'?'pk':m[1]}|${bucket}|${m[2]}`));
+  assert.equal(relief.length,2292);
+  assert.equal(createHash('sha256').update(relief.join('\n')).digest('hex').slice(0,16),'37316248fa794c06',
+    'relief moved; update this digest only for a deliberate change of the map');
 });
 
 test('only the ranges of Mordor carry its colours, and none keeps a snow cap',()=>{
@@ -23,10 +32,16 @@ test('only the ranges of Mordor carry its colours, and none keeps a snow cap',()
   assert.ok(arnen.every(m=>!m[0].includes('rg-mordor')));
 });
 
+test('regional colours are variables that reach into the glyphs',()=>{
+  const rule=css.match(/^\.rg-mordor\{([^}]*)\}/m)?.[1]||'';
+  for(const name of ['--peak','--peak-shade','--hill'])assert.ok(rule.includes(name+':'),name);
+});
+
 test('Mordor glyphs stay flat enough for the canvas renderer',()=>{
   for(const id of ['mp0','mp1','mp2','mp3','ash0','ash1','ash2','ash3','ash4','ash5','doom']){
     const body=html.match(new RegExp('<g id="'+id+'">([\\s\\S]*?)</g>'))?.[1];
     assert.ok(body,id);
+    assert.doesNotMatch(body,/pksnow/,id);
     assert.doesNotMatch(body,/<g|<use|transform=|url\(|filter=|mask=/,id);
     for(const [,names] of body.matchAll(/class="([^"]+)"/g))for(const name of names.split(' '))
       assert.match(css,new RegExp('\\.'+name+'[{,.]'),id+' uses .'+name);

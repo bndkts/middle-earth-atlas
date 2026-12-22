@@ -47,11 +47,11 @@
 .fshadow{fill:var(--ink);opacity:.12}
 .fwash2{fill:var(--forest-ink);opacity:.055}
 .z-hi .fcanopy{opacity:.35}
-.trt{stroke:var(--ink);stroke-width:calc(var(--zs,1) * .8px);fill:none}
-.trc{fill:var(--tc,var(--tree));stroke:var(--ink);stroke-width:.3;stroke-linejoin:round;stroke-linecap:round}
+.trt{stroke:var(--ink);stroke-width:.8;fill:none}
+.trc{fill:var(--tc,var(--tree));stroke:var(--ink);stroke-width:calc(.1px + var(--zs,1) * .2px);stroke-linejoin:round;stroke-linecap:round}
 .trb{fill:var(--ink-warm)}
 .tr-shade{fill:var(--ink);opacity:.18}
-.tr-detail{fill:none;stroke:var(--ink);stroke-width:.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.tr-detail{fill:none;stroke:var(--ink);stroke-width:calc(.06px + var(--zs,1) * .14px);stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .tr-birch{fill:var(--land-hi);stroke:var(--ink-warm);stroke-width:.18;stroke-linejoin:round}
 .z-vlo .tr-detail,.z-lo .tr-detail{display:none}
 .z-vlo .tr-shade,.z-vlo .trs{display:none}
@@ -64,17 +64,19 @@
 .hlground{fill:var(--hill,var(--land))}
 .hlshade{fill:var(--ink-warm);opacity:var(--hill-shade,.12)}
 .hll{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-linejoin:round}
-.hlh{fill:none;stroke:var(--ink-warm);stroke-width:.23;opacity:.55;stroke-linecap:round}
+.hlh{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .23px);opacity:.55;stroke-linecap:round}
 .menv{fill:var(--peak-shade);opacity:.08;stroke:none}
 .z-mid .menv{opacity:.05}.z-hi .menv{display:none}
 .pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);opacity:var(--peak-depth,.65)}
-.pkb{fill:var(--peak-shade);opacity:.3}
+.pkb{fill:var(--peak-shade);opacity:.34}
 /* Regional relief: set on each <use>, whose variables its artwork inherits. */
-.rg-mordor{--peak:#95857a;--peak-shade:#332827;--peak-depth:.84;--hill:#a39386;--hill-shade:.34}
-.rg-mordor.rg-low{--peak:#a59589;--peak-shade:#5b4c47;--peak-depth:.7}
+.rg-mordor{--peak:#897a70;--peak-shade:#2e2423;--peak-depth:.85;--hill:#a08f83;--hill-shade:.34}
+.rg-mordor.rg-low{--peak:#a08f83;--peak-shade:#5b4c47;--peak-depth:.7}
+/* Inside the fence the ground is dark: low relief sinks into it. */
+.rg-mordor.rg-ash{--hill:#7d6e65}.rg-mordor.rg-low.rg-ash{--peak:#7d6d63;--peak-shade:#443734}
 .pkl{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * var(--ridge,.9px));stroke-linejoin:round;stroke-linecap:round}
-.pkh{fill:none;stroke:var(--ink);stroke-width:var(--hatch,.34px);opacity:.78;stroke-linecap:round}
-.pkk{fill:none;stroke:var(--ink);stroke-width:.5;opacity:.55;stroke-linecap:round}
+.pkh{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * var(--hatch,.34px));opacity:.78;stroke-linecap:round}
+.pkk{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .5px);opacity:.55;stroke-linecap:round}
 .pksnow{fill:var(--snow);stroke:none}
 .doomf{fill:var(--doom)}.lava{fill:#d8471f}
 .doom-lit{fill:#8d7566}.doom-shade{fill:#2a1f1e;opacity:.82}
@@ -82,8 +84,8 @@
 .doom-ridge{fill:none;stroke:#241a18;stroke-width:calc(var(--zs,1) * .32px);opacity:.6;stroke-linecap:round}
 .doom-crater{fill:#2c1d1a;stroke:var(--ink);stroke-width:.35;stroke-linejoin:round}
 .doom-ember{fill:#e0672b}
-.doom-lava{fill:none;stroke:#cf5427;stroke-width:.62;stroke-linecap:round;stroke-linejoin:round}
-.doom-heat{fill:none;stroke:#f3b35c;stroke-width:.3;stroke-linecap:round;stroke-linejoin:round}
+.doom-lava{fill:none;stroke:#cf5427;stroke-width:calc(.2px + var(--zs,1) * .42px);stroke-linecap:round;stroke-linejoin:round}
+.doom-heat{fill:none;stroke:#f3b35c;stroke-width:calc(.08px + var(--zs,1) * .22px);stroke-linecap:round;stroke-linejoin:round}
 /* ash ground of Gorgoroth */
 .ash-crack{fill:none;stroke:#2b201e;stroke-width:calc(var(--zs,1) * .55px);stroke-linecap:round;stroke-linejoin:round;opacity:.72}
 .ash-wide{stroke-width:calc(var(--zs,1) * 1.05px)}
@@ -124,7 +126,7 @@
 .ml-water,.ml-sea,.ml-seasub{font-family:'IM Fell English',Georgia,serif;font-style:italic;fill:var(--river-ink);letter-spacing:.12em;stroke:var(--land);font-weight:400}
 .ml-sea,.ml-seasub{stroke:var(--sea)}
 .ml-sea{opacity:.6;letter-spacing:.4em}.ml-seasub{opacity:.5}
-.ml-water{opacity:.85}
+.ml-water{opacity:.85}.ml-water.bitter{fill:#22332f;opacity:1}
 .ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}
 .ml-cap{font-family:'IM Fell English',Georgia,serif;font-style:italic;font-weight:400;fill:var(--ink);opacity:.62;letter-spacing:.3em;stroke:none}
 .ml.hid{opacity:0;pointer-events:none!important}
@@ -157,10 +159,11 @@
    Glyphs are tagged d2/d3 by their rendered size; below ~2 CSS px they are dropped,
    and glyph sub-detail (hatching, skirts, hachures) goes with them. */
 .z-vlo .d2,.z-vlo .d3{display:none}
+.z-vlo .peaks .rg-mordor:not(.rg-low){display:inline} /* the black fence stays closed on a phone */
 .z-vlo .pkh,.z-vlo .pkk,.z-vlo .hlh,.z-vlo .mwater,.z-vlo .mreed,.z-vlo .fcell,.z-vlo .fhatch{display:none}
 .z-lo .pkk{display:none}
 .z-lo .mountains{--ridge:1.15px;--hatch:.53px}
-.z-vlo .menv{opacity:.13}
+.z-vlo .menv{opacity:.06}
 
 /* copses, ground cover, tree shadows */
 .trs{fill:var(--ink);opacity:.13}
@@ -197,8 +200,8 @@
 .cr-leaf{fill:var(--forest-dark);stroke:var(--ink);stroke-width:.4}
 .grl{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .95px);stroke-linecap:round;opacity:.72}
 .htd{fill:var(--ink-warm);opacity:.55}
-.hml{fill:var(--land-hi);stroke:var(--ink);stroke-width:.75;opacity:.65;stroke-linecap:round}
-.hmh{fill:none;stroke:var(--ink);stroke-width:.4;opacity:.4;stroke-linecap:round}
+.hml{fill:var(--land-hi);stroke:var(--ink);stroke-width:calc(var(--zs,1) * .75px);opacity:.65;stroke-linecap:round}
+.hmh{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .4px);opacity:.4;stroke-linecap:round}
 .drgb{fill:none;stroke:#a8462a;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round}
 .drgw{fill:#7a2a14;stroke:var(--ink);stroke-width:.8;stroke-linejoin:round;opacity:.9}
 .drgh{fill:#a8462a;stroke:var(--ink);stroke-width:.8;stroke-linejoin:round}

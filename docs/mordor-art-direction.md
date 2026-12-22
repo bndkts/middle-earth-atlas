@@ -2,13 +2,14 @@
 
 Mordor is the pilot for giving each region its own character. The aim is a map
 that still reads as one hand-coloured engraving, with a clear order of light and
-dark: at first glance Mordor should be the darkest land on the sheet, enclosed
-by a wall of black mountains, instead of a grey oval behind cream peaks.
+dark: at first glance Mordor should be the darkest open land on the sheet,
+enclosed by the darkest mountains, instead of a grey oval behind cream peaks.
 
 ## What stays fixed
 
 - No place, coast, river, road or label anchor moves. Every peak and hill keeps
-  its position, scale and visibility bucket.
+  its position, scale and visibility bucket; a test pins them. The main ridge also
+  shows in the phone overview, where other ranges thin out.
 - Original flat SVG drawings only: no raster art, gradients, filters or nested
   groups inside glyph symbols, because `src/tiles.js` stamps them on canvas.
 - Light comes from the left, as everywhere else on the map.
@@ -17,9 +18,9 @@ by a wall of black mountains, instead of a grey oval behind cream peaks.
 ## Decisions
 
 - **Mountains.** The Ephel Dúath and Ered Lithui use four symbols of their own:
-  steep, leaning, splintered fangs in basalt tones, without snow. A dark scree
-  foot lets neighbours merge into a wall. Foothills below half size stay paler, so
-  the main ridge carries the weight.
+  steep, leaning, splintered fangs in basalt tones, without snow. Their shadow
+  falls to the right and lets neighbours merge into a wall. Foothills stay quieter
+  than the main ridge: paler on parchment, darker on the ash.
 - **Regional colour travels by custom property.** Selectors do not reach into
   `<use>` content, so `.rg-mordor` on each `<use>` overrides `--peak`,
   `--peak-shade` and `--hill`. Other regions can follow the same pattern.
@@ -45,4 +46,6 @@ by a wall of black mountains, instead of a grey oval behind cream peaks.
 
 `node scripts/refine-mordor.mjs --write` applies the profile; without `--write`
 it checks that `index.html` is up to date. It is deterministic, changes symbol
-references and classes only, and draws the ground details from a fixed seed.
+references, classes and inline opacity only, and draws the ground details from a fixed seed.
+It cannot restore the shared peaks: to shrink the region, first restore the relief
+in `index.html` from git.

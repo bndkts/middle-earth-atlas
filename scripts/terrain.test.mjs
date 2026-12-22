@@ -135,13 +135,16 @@ test('both road bridges follow their recorded timeline window',()=>{
 test('glyph contours scale through inherited variables, not selectors that never match',()=>{
   const css=readFileSync(new URL('../src/map.css',import.meta.url),'utf8');
   // Parts of a <use> live in a shadow tree: `.z-hi .pkl` cannot reach them.
-  for(const part of ['pkl','hll','trt','grl']){
+  for(const part of ['pkl','pkh','pkk','hll','hlh','hml','hmh','grl']){
     assert.match(css,new RegExp('^\\.'+part+'\\{[^}]*stroke-width:calc\\(var\\(--zs,1\\)','m'),part);
     assert.doesNotMatch(css,new RegExp('\\.z-\\w+ \\.'+part+'[^{]*\\{stroke-width'),part);
   }
+  // Crowns thin out only partly, or dark woods would run together.
+  assert.match(css,/^\.trc\{[^}]*stroke-width:calc\(\.1px \+ var\(--zs,1\)/m);
 });
 
 test('regional washes are soft gradients without a cut-out outline',()=>{
   assert.doesNotMatch(html,/class="tone"|url\(#tone\d/);
   assert.match(html,/fill="url\(#wash-brown\)"/);
+  assert.doesNotMatch(html,/class="fcanopy2|class="[^"]*\bcw"/,'no pale inner line or oval around woods');
 });
