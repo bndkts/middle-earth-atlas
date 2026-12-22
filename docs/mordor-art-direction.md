@@ -18,13 +18,14 @@ by a wall of black mountains, instead of a grey oval behind cream peaks.
 
 - **Mountains.** The Ephel Dúath and Ered Lithui use four symbols of their own:
   steep, leaning, splintered fangs in basalt tones, without snow. A dark scree
-  foot lets neighbours merge into a wall.
+  foot lets neighbours merge into a wall. Foothills below half size stay paler, so
+  the main ridge carries the weight.
 - **Regional colour travels by custom property.** Selectors do not reach into
   `<use>` content, so `.rg-mordor` on each `<use>` overrides `--peak`,
   `--peak-shade` and `--hill`. Other regions can follow the same pattern.
-- **Ground.** The ash wash ends beneath the mountain fence and thins out through
-  the open east, instead of being an ellipse that ignores the terrain. Cracks,
-  craters, slag and ash drifts gather around Orodruin and fade towards Nurn,
+- **Ground.** Overlapping soft pools of ash meet under the mountain fence and thin
+  out through the open east, instead of one ellipse that ignores the terrain.
+  Cracks, craters, slag and rubble gather around Orodruin and fade towards Nurn,
   which is farmed land and stays calmer and browner.
 - **Orodruin** is lit like every other mountain and is the only hot colour.
 - **The Sea of Núrnen** gets a bitter grey-green of its own, so it no longer
@@ -37,7 +38,7 @@ by a wall of black mountains, instead of a grey oval behind cream peaks.
 - *One painted raster layer for all land colour.* The strongest option for the
   whole sheet, but a new asset and a renderer change. Better decided once the
   pilot shows whether the direction is right.
-- *Own symbols, regional variables and a shaped wash* (chosen). Uses only what
+- *Own symbols, regional variables and shaped washes* (chosen). Uses only what
   the renderer already supports and can be repeated region by region.
 
 ## Regenerating

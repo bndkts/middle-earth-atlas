@@ -13,6 +13,8 @@
 .land{fill:var(--land);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
 .lake{fill:var(--sea);stroke:var(--ink);stroke-width:.8;stroke-opacity:.85}
 .lfl{fill:none;stroke:var(--coast-halo);stroke-width:.6}
+/* The inland sea of Mordor is bitter: no friendly blue. */
+.lake.bitter{fill:#87958a}.lfl.bitter{stroke:#4d5b52}
 .realm{fill:var(--rc);stroke:var(--rcs);stroke-width:1.2;stroke-dasharray:6 4;opacity:0;transition:opacity .3s}
 .tl-on.realms-on .realm.on{opacity:.17}
 .r-green{--rc:#4f8a3a;--rcs:#2e5a1f}.r-brown{--rc:#9a6b3a;--rcs:#5d3b18}.r-blue{--rc:#3a6ea5;--rcs:#1f3f66}.r-blue2{--rc:#5f86b0;--rcs:#1f3f66}
@@ -22,11 +24,10 @@
 .stp{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:round;opacity:.28}
 .dnl{fill:none;stroke:var(--ink);stroke-width:.6;stroke-linecap:round;opacity:.38}
 .icl{fill:none;stroke:var(--river-ink);stroke-width:.7;stroke-linecap:round;opacity:.42}
-.asl{fill:none;stroke:var(--ink);stroke-width:.7;stroke-linecap:round;opacity:.5}.asc{fill:var(--doom);opacity:.55}
 .scl{fill:none;stroke:var(--forest-ink);stroke-width:.6;stroke-linecap:round;opacity:.42}
 .z-lo .textures{opacity:.6}
 /* fields */
-.fwash-field{fill:var(--field);opacity:.22;stroke:none}
+.fwash-field{fill:var(--field);opacity:.22;stroke:none}.fwash-field.sere{opacity:.08}
 /* Inset parcels leave grassy lanes; muted crop washes replace the coarse grid. */
 .fcell{stroke:var(--ink-warm);stroke-width:.18;stroke-opacity:.25;fill-opacity:.2;stroke-linejoin:round}
 .field-meadow{fill:#819260}.field-grain{fill:#c8aa61}
@@ -60,23 +61,39 @@
 /* hills & mountains
    Contours thin out as the map comes closer. Glyph parts live inside <use>, where
    `.z-hi .pkl` never matches: only inherited variables such as --zs get through. */
-.hlground{fill:var(--land)}
-.hlshade{fill:var(--ink-warm);opacity:.12}
+.hlground{fill:var(--hill,var(--land))}
+.hlshade{fill:var(--ink-warm);opacity:var(--hill-shade,.12)}
 .hll{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-linejoin:round}
 .hlh{fill:none;stroke:var(--ink-warm);stroke-width:.23;opacity:.55;stroke-linecap:round}
 .menv{fill:var(--peak-shade);opacity:.08;stroke:none}
 .z-mid .menv{opacity:.05}.z-hi .menv{display:none}
-.pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);opacity:.65}
+.pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);opacity:var(--peak-depth,.65)}
+.pkb{fill:var(--peak-shade);opacity:.3}
+/* Regional relief: set on each <use>, whose variables its artwork inherits. */
+.rg-mordor{--peak:#95857a;--peak-shade:#332827;--peak-depth:.84;--hill:#a39386;--hill-shade:.34}
+.rg-mordor.rg-low{--peak:#a59589;--peak-shade:#5b4c47;--peak-depth:.7}
 .pkl{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * var(--ridge,.9px));stroke-linejoin:round;stroke-linecap:round}
 .pkh{fill:none;stroke:var(--ink);stroke-width:var(--hatch,.34px);opacity:.78;stroke-linecap:round}
 .pkk{fill:none;stroke:var(--ink);stroke-width:.5;opacity:.55;stroke-linecap:round}
 .pksnow{fill:var(--snow);stroke:none}
 .doomf{fill:var(--doom)}.lava{fill:#d8471f}
-.doom-contour{fill:none;stroke:var(--ink);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
-.doom-ridge{fill:none;stroke:var(--ink);stroke-width:.28;opacity:.5;stroke-linecap:round}
-.doom-crater{fill:#392c28;stroke:var(--ink);stroke-width:.4}
-.doom-ember{fill:#b84c2b}
-.doom-lava{fill:none;stroke:#c85b32;stroke-width:.4;stroke-linecap:round;stroke-linejoin:round}
+.doom-lit{fill:#8d7566}.doom-shade{fill:#2a1f1e;opacity:.82}
+.doom-contour{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .6px);stroke-linejoin:round;stroke-linecap:round}
+.doom-ridge{fill:none;stroke:#241a18;stroke-width:calc(var(--zs,1) * .32px);opacity:.6;stroke-linecap:round}
+.doom-crater{fill:#2c1d1a;stroke:var(--ink);stroke-width:.35;stroke-linejoin:round}
+.doom-ember{fill:#e0672b}
+.doom-lava{fill:none;stroke:#cf5427;stroke-width:.62;stroke-linecap:round;stroke-linejoin:round}
+.doom-heat{fill:none;stroke:#f3b35c;stroke-width:.3;stroke-linecap:round;stroke-linejoin:round}
+/* ash ground of Gorgoroth */
+.ash-crack{fill:none;stroke:#2b201e;stroke-width:calc(var(--zs,1) * .55px);stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+.ash-wide{stroke-width:calc(var(--zs,1) * 1.05px)}
+.ash-lip{fill:none;stroke:#c9b8a4;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.ash-glow{fill:none;stroke:#db6a30;stroke-width:calc(var(--zs,1) * .5px);stroke-linecap:round;stroke-linejoin:round}
+.ash-rim{fill:#8a7a70;stroke:#2b201e;stroke-width:calc(var(--zs,1) * .35px);opacity:.8}
+.ash-pit{fill:#352827;opacity:.85}
+.ash-slag{fill:#82736a;stroke:#2b201e;stroke-width:calc(var(--zs,1) * .35px);stroke-linejoin:round}
+.ash-dark{fill:#33272a;opacity:.7}
+.ash-drift{fill:none;stroke:#342826;stroke-width:calc(var(--zs,1) * .5px);stroke-linecap:round;opacity:.42}
 .smoke-plume{fill:var(--ink);opacity:.13}
 .smoke-faint{opacity:.07}
 .smoke{fill:none;stroke:var(--ink);stroke-width:.35;opacity:.2;stroke-linecap:round}
@@ -91,6 +108,7 @@
 .road-path{stroke-width:1;stroke-dasharray:1.5 2.5}
 .z-hi .road-main{stroke-width:1;stroke-dasharray:4 2}
 .road-dark{stroke-width:1.2;stroke-dasharray:4 2;stroke:var(--ink)}
+.z-hi .road-dark{stroke-width:.8;stroke-dasharray:3 1.6}
 .roads-off .roads{display:none}
 .twf{fill:var(--land-hi)}.twl{fill:none;stroke:var(--ink);stroke-width:.7}
 .shp{fill:var(--land-hi)}.shl{fill:none;stroke:var(--ink);stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}.shs{fill:var(--paper);stroke:var(--ink);stroke-width:.7}
