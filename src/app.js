@@ -25,11 +25,11 @@ function readingLink(kind,id,label,className='pill'){
 }
 const mapEl = $('#map'), world = $('#world'), mkLayer = $('#markers'), dyn = $('#dyn'), sheet = $('#sheet'), body = $('#sheetbody');
 // Read dimensions only at startup/resize, never after map style writes in a frame.
-const viewport = {chromeTop:100};
+const viewport = {chromeTop:100, folded:true, mapOnly:false};
 function measureToolbar(){
   const rect = $('#top').getBoundingClientRect();
   // Ignore provisional WebKit bounds outside the viewport until layout settles.
-  if (rect.bottom >= 0 && rect.bottom <= viewport.height) viewport.chromeTop = rect.bottom;
+  if (!viewport.mapOnly && rect.bottom >= 0 && rect.bottom <= viewport.height) viewport.chromeTop = rect.bottom;
   return rect;
 }
 function measureViewport(){
@@ -278,7 +278,7 @@ function apply(){
 }
 function clamp(){
   const vw = viewport.width, vh = viewport.height;
-  const left = isDesktop() ? 432 : 0, aw = vw - left; // desktop: the panel covers the left strip
+  const left = isDesktop() && !viewport.folded && !viewport.mapOnly ? 432 : 0, aw = vw - left; // desktop: the panel covers the left strip
   V.min = Math.min(aw / MAPW, vh / MAPH) * 0.9;
   V.s = Math.min(V.max, Math.max(V.min, V.s));
   const mw = MAPW * V.s, mh = MAPH * V.s;
@@ -314,8 +314,9 @@ function zoomAnim(f, ax, ay, dur){ // eased version of zoomAt for taps and butto
 }
 function visibleBounds(){
   const {width,height,chromeTop=100}=viewport;
-  const left=isDesktop()?432:16, right=Math.max(left+48,width-76);
-  const top=isDesktop()?24:chromeTop+16;
+  if (viewport.mapOnly) return {left:16,right:width-16,top:16,bottom:height-16};
+  const left=isDesktop() && !viewport.folded ? 432 : 16, right=Math.max(left+48,width-76);
+  const top=isDesktop() && !viewport.folded ? 24 : chromeTop+16;
   const sheetTop=sheetState==='peek'?height-150:sheetState==='half'?height*.5:Math.max(56,height*.08);
   const bottom=Math.max(top+48,isDesktop()?height-40:sheetTop-16);
   return {left,right,top,bottom};
@@ -353,21 +354,16 @@ function flyTo(mx, my, ts, dur){ // map coords -> centre, target scale
 }
 function homeView(){
   const vw = viewport.width, vh = viewport.height;
-  const left = isDesktop() ? 432 : 0, bottom = isDesktop() ? 0 : 150, top = 110;
-  const aw = vw - left, ah = vh - top - bottom;
-  const bx0 = 480, by0 = 520, bx1 = 2000, by1 = 1980; // interesting extents
-  const minS = Math.min(vw / MAPW, vh / MAPH) * 0.9;
-  let s = Math.max(minS, Math.min((aw - 24) / (bx1 - bx0), (ah - 24) / (by1 - by0)));
-  // desktop: the sheet should fill the area beside the panel — no desk showing at the edges
-  if (isDesktop()) s = Math.max(s, (aw + 90) / (MAPW - 80), (vh + 60) / (MAPH - 80));
-  const cx = isDesktop() ? 1240 : 1180, cy = 1250;
-  let tx = left + aw / 2 - cx * s, ty = top + ah / 2 - cy * s;
+  const left = isDesktop() && !viewport.folded && !viewport.mapOnly ? 432 : 0;
+  const width = vw - left;
+  // Fit the engraved title and compass alongside the main journey corridor.
   if (isDesktop()) {
-    const m = 100 * s + 24; // keep the sheet margin/neatline tucked out of sight
-    tx = Math.min(left - m, Math.max(vw + m - MAPW * s, tx));
-    ty = Math.min(-m, Math.max(vh + m - MAPH * s, ty));
+    const s = Math.min(width / 2440, vh / 1590);
+    return {s, tx:left + width/2 - 1290*s, ty:vh/2 - 1125*s};
   }
-  return { s, tx, ty };
+  const minimum = Math.min(vw/MAPW, vh/MAPH) * 0.9;
+  const s = Math.max(minimum, Math.min((vw - 30) / 1520, (vh - 200) / 1460));
+  return {s, tx:vw/2 - 1210*s, ty:vh/2 - 1220*s};
 }
 
 // ---------- LOD & collision ----------
@@ -376,6 +372,7 @@ let selected = null, activeCat = null, tlYear = 3019, tlOn = false;
 function placeVisibleInTime(p){ if (!tlOn) return true; if (p.f != null && p.f > tlYear) return false; if (p.to != null && p.to < tlYear) return false; return true; }
 function markerPriority(m, quick){
   if (selected?.id === m.p.id) return -1000;
+  if (m.p.id === 'hobbiton' && m.k === 1) return -200;
   const weights = {city:0, fortress:1, town:1, hall:1, village:2, mountain:2, forest:3, realm:3, region:4};
   return m.k * 10 + (m.p._area ? 5 : 0) + (weights[m.p.t] ?? 3) - (m.was ? (quick ? 100 : 2.5) : 0);
 }
@@ -447,15 +444,19 @@ function lodPass(quick){
     const m = c.m, area = m.p._area, k = m.k;
     const b = area ? { x0: c.x - m.w / 2 - 3, x1: c.x + m.w / 2 + 3, y0: c.y - 12, y1: c.y + 12 } : { x0: c.x - 12, x1: c.x + m.w + 3, y0: c.y - 13, y1: c.y + 13 };
     const isSel = selected && selected.id === m.p.id;
-    let flip = !isSel && !!(m.was && m.flip);
+    let flip = !isSel && (m.was ? m.flip : ['hobbiton','mount-doom','dol-amroth'].includes(m.p.id));
     if (!isSel && !area) {
       const bL = { x0: c.x - m.w - 3, x1: c.x + 12, y0: c.y - 13, y1: c.y + 13 };
       const first = flip ? bL : b, second = flip ? b : bL;
-      const free = x => !hits(grid, x) && !hits(ogrid, x);
+      const right = vw < 700 && c.y >= 108 && c.y < 465 ? vw - 56 : vw - 4;
+      const fits = x => x.x0 >= 4 && x.x1 <= right;
+      if (vw < 700 && !fits(first) && !fits(second)) { m.el.classList.add('off'); continue; }
+      const free = x => fits(x) && !hits(grid, x) && !hits(ogrid, x);
       if (free(first)) Object.assign(b, first);
       else if (free(second)) { flip = !flip; Object.assign(b, second); }
-      else if (!blocked(first, k)) Object.assign(b, first);
-      else if (!blocked(second, k)) { flip = !flip; Object.assign(b, second); }
+      else if (fits(second) && !fits(first) && !blocked(second, k)) { flip = !flip; Object.assign(b, second); }
+      else if ((vw >= 700 || fits(first)) && !blocked(first, k)) Object.assign(b, first);
+      else if ((vw >= 700 || fits(second)) && !blocked(second, k)) { flip = !flip; Object.assign(b, second); }
       else { m.el.classList.add('off'); continue; }
     } else if (!isSel && blocked(b, k)) { m.el.classList.add('off'); continue; }
     m.el.classList.toggle('flip', flip);
@@ -644,6 +645,10 @@ function updateScale(){
   document.addEventListener('keydown', e => {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (viewport.mapOnly && ['Escape','/','s','S'].includes(e.key)) {
+      setMapOnly(false);
+      if (e.key === 'Escape') return;
+    }
     const step = e.shiftKey ? 320 : 90;
     const pan = (dx, dy) => { const [cx, cy] = visibleCenter(); flyTo((cx + dx - V.tx) / V.s, (cy + dy - V.ty) / V.s, V.s, 160); };
     switch (e.key) {
@@ -653,13 +658,14 @@ function updateScale(){
       case 'ArrowDown': pan(0, step); break;
       case '+': case '=': $('#zin').click(); break;
       case '-': case '_': $('#zout').click(); break;
+      case 'f': case 'F': setMapOnly(!viewport.mapOnly); break;
       case 'h': case 'H': case '0': $('#home').click(); break;
       case '/': case 's': case 'S': $('#q').focus(); $('#q').select(); break;
       case 'r': case 'R': $('#wander').click(); break;
       case 'l': case 'L': $('#layersbtn').click(); break;
       case 'c': case 'C': $('#chapbtn').click(); break;
       case 't': case 'T': $('#tlbtn').click(); break;
-      case 'Escape': { const back = $('.mode.on [data-back]'); if (back) back.click(); else if (!$('#m-explore').classList.contains('on')) mode('explore'); break; }
+      case 'Escape': { const back = $('.mode.on [data-back]'); if (back) back.click(); else if (!$('#m-explore').classList.contains('on')) mode('explore'); else if (isDesktop()) setFolded(true); break; }
       default: return;
     }
     e.preventDefault();
@@ -672,7 +678,38 @@ function updateScale(){
 })();
 $('#zin').onclick = () => { const [cx, cy] = visibleCenter(); zoomAnim(1.6, cx, cy); };
 $('#zout').onclick = () => { const [cx, cy] = visibleCenter(); zoomAnim(1/1.6, cx, cy); };
-$('#home').onclick = () => { const h = homeView(); flyTo((viewport.width/2 - h.tx)/h.s, (viewport.height/2 - h.ty)/h.s, h.s, 900); setTimeout(() => { Object.assign(V, h); clamp(); apply(); }, reduceMotion ? 0 : 950); };
+const atlas = $('#app'), panelToggle = $('#panel-toggle'), mapOnly = $('#map-only');
+function setFolded(folded){
+  if (folded === viewport.folded) return;
+  viewport.folded = folded;
+  atlas.classList.toggle('folded', folded);
+  panelToggle.setAttribute('aria-expanded', String(!folded));
+  panelToggle.textContent = folded ? 'Explore Atlas' : 'Hide panel';
+  if (folded && isDesktop()) panelToggle.focus({preventScroll:true});
+  clamp(); apply();
+}
+function setMapOnly(on){
+  if (viewport.mapOnly === on) return;
+  viewport.mapOnly = on;
+  atlas.classList.toggle('map-only', on);
+  mapOnly.setAttribute('aria-pressed', String(on));
+  mapOnly.title = on ? 'Show controls (Esc)' : 'Show map only (F)';
+  mapOnly.setAttribute('aria-label', mapOnly.title);
+  if (on) mapOnly.focus({preventScroll:true});
+  clamp(); apply();
+  if (!on && activeChapter) fitChapter(activeChapter);
+  else if (!on && selected) flyTo(selected.x, selected.y, V.s);
+}
+panelToggle.onclick = () => {
+  setFolded(!viewport.folded);
+  if (activeChapter) fitChapter(activeChapter);
+  else if (selected) flyTo(selected.x, selected.y, V.s);
+};
+mapOnly.onclick = () => setMapOnly(!viewport.mapOnly);
+$('#home').onclick = () => {
+  const h = homeView(), [cx,cy] = visibleCenter();
+  flyTo((cx-h.tx)/h.s, (cy-h.ty)/h.s, h.s, 900);
+};
 window.addEventListener('resize', () => {
   // WebKit also emits resize at navigation without changing the viewport.
   // Do not interrupt a place flight and adopt its intermediate zoom in that case.
@@ -734,10 +771,14 @@ function setSheet(st, preserveScroll = false){
   body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up); body.addEventListener('lostpointercapture', up);
 })();
 function mode(id){
+  if (id !== 'explore') {
+    setMapOnly(false);
+    setFolded(false);
+  }
   if (id !== 'chapter' && activeChapter) { clearChapterPins(); syncURL({chapter:null}); }
   $$('.mode').forEach(m => m.classList.toggle('on', m.id === 'm-' + id)); body.scrollTop = 0;
   if (id === 'explore' || id === 'discovery') syncURL({place:null,journey:null,event:null,chapter:null});
-  if (id === 'explore' && !restoringURL) focusPanel('explore');
+  if (id === 'explore' && !restoringURL && (!isDesktop() || !viewport.folded)) focusPanel('explore');
 }
 
 // ---------- little discoveries ----------
@@ -748,7 +789,7 @@ function updateDetails(){
   if (gesturing) return;
   const enabled = LAYERS.details !== false;
   if (detailLayer) {
-    detailLayer.update({ ...V, ...viewport, left: isDesktop() ? 432 : 0 }, tlOn ? tlYear : null, enabled);
+    detailLayer.update({ ...V, ...viewport, left: isDesktop() && !viewport.folded && !viewport.mapOnly ? 432 : 0 }, tlOn ? tlYear : null, enabled);
     return;
   }
   if (V.s < 3.2 || !enabled) { detailFailed = false; return; }
@@ -994,7 +1035,7 @@ q.addEventListener('input', () => { qclear.classList.toggle('on', !!q.value); cl
   if (!q.value.trim()) { if (activeCat) setCat(activeCat); else mode('explore'); return; }
   const r = search(q.value); listResults(r, 'Results', `${r.length} for “${q.value.trim()}”`); mode('search'); if (sheetState === 'peek') setSheet('half');
 }, 80); });
-q.addEventListener('focus', () => { if (dirPick) return; if (q.value.trim()) { mode('search'); } if (sheetState === 'peek') setSheet('half'); });
+q.addEventListener('focus', () => { setFolded(false); if (dirPick) return; if (q.value.trim()) { mode('search'); } if (sheetState === 'peek') setSheet('half'); });
 q.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = search(q.value); if (r[0]) { q.blur(); selectPlace(r[0], { fly: true }); } } if (e.key === 'Escape') { q.value=''; qclear.classList.remove('on'); mode('explore'); q.blur(); } });
 qclear.onclick = () => { q.value = ''; qclear.classList.remove('on'); if (dirPick) { dirPick = null; renderDirections(); mode('dir'); } else mode('explore'); q.focus(); };
 
@@ -1084,7 +1125,7 @@ function renderLayers(){
       <div class="lrow"><span class="tx"><b id="layer-label-labels">Place names</b><small>Cities, halls, hills — appear as you zoom</small></span>${sw('labels', LAYERS.labels)}</div>
       <div class="lrow"><span class="tx"><b id="layer-label-terrain">Lands, ranges &amp; rivers</b><small>The lettering drawn on the map itself</small></span>${sw('terrain', LAYERS.terrain)}</div>
       <div class="lrow"><span class="tx"><b id="layer-label-roads">Roads</b><small>East Road, Greenway, Harad Road…</small></span>${sw('roads', LAYERS.roads)}</div>
-      <div class="lrow"><span class="tx"><b id="layer-label-realms">Realms</b><small>Tinted territories — change with the timeline</small></span>${sw('realms', LAYERS.realms)}</div>
+      <div class="lrow"><span class="tx"><b id="layer-label-realms">Realms</b><small>Tint territories while the timeline is active</small></span>${sw('realms', LAYERS.realms)}</div>
       <div class="lrow"><span class="tx"><b>Little discoveries</b><small>Tiny illustrated stories, revealed up close</small></span><button class="sw ${LAYERS.details?'on':''}" data-sw="details" role="switch" aria-label="Little discoveries" aria-checked="${LAYERS.details}"></button></div>
     </div>
     <div class="orn"><span>Journeys</span></div>
@@ -1353,13 +1394,13 @@ function restoreURL(){
   if (state.error) { toast(state.error); $('#search-status').textContent = state.error; }
 }
 window.addEventListener('popstate',restoreURL);
-function saveView(){ store.set('view', { s: V.s, tx: V.tx, ty: V.ty }); }
+function saveView(){ store.set('view', { s: V.s, tx: V.tx, ty: V.ty, width:viewport.width, height:viewport.height }); }
 // ---------- init ----------
 renderExplore(); renderLayers(); applyLayers();
 (function init(){
   const saved = store.get('view');
   const h = homeView();
-  if (saved && saved.s) { Object.assign(V, saved); } else Object.assign(V, h);
+  if (saved?.s && saved.width === viewport.width && saved.height === viewport.height) { Object.assign(V, saved); } else Object.assign(V, h);
   clamp(); apply(); svgLabelLOD(); lodPass(); setSheet('peek');
   // Let the inline map paint first; tiles take over a moment later.
   const startTiles = () => { if (!document.hidden) tiles.start(); };
