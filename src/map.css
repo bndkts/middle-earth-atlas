@@ -1,8 +1,14 @@
 /* ---------- Map terrain styling (SVG classes) ---------- */
 .paper{fill:var(--paper)}
 .sea{fill:var(--sea)}
-.waves .wvl{fill:none;stroke:var(--wave);stroke-width:.9;stroke-linecap:round;opacity:.5}
-.sh1{fill:none;stroke:var(--coast-halo);stroke-width:40;opacity:.05;stroke-linejoin:round}
+.wvl{fill:none;stroke:var(--wave);stroke-width:.9;stroke-linecap:round;opacity:.5}
+.shelf,.sh1,.surf{fill:none;stroke:var(--land-hi);stroke-linejoin:round}
+.shelf{stroke-width:60;opacity:.12}
+.sh1{stroke-width:34;opacity:.15}
+.surf{stroke-width:16;opacity:.26}
+.foam{fill:none;stroke:var(--snow);stroke-width:.7;stroke-linecap:round}
+.rocks{fill:var(--peak-shade);stroke:var(--ink);stroke-width:.35}
+.hedges{fill:none;stroke:var(--forest-ink);stroke-width:1.2;opacity:.7;stroke-linecap:round;stroke-dasharray:1.8 1.2 .3 1.4}
 .fl{fill:none;stroke:var(--coast-halo);stroke-linejoin:round;stroke-linecap:round}
 .land{fill:var(--land);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
 .tone{stroke:none}
@@ -34,8 +40,8 @@
 .msl{fill:none;stroke:var(--ink);stroke-width:.7;opacity:.6;stroke-linecap:round}
 .z-lo .mreed{display:none}
 /* forests */
-.fwash{stroke:none}
-.fwash.f-std{fill:var(--forest)}.fwash.f-dark{fill:var(--forest-dark)}.fwash.f-deep{fill:var(--forest-deep)}
+.fwash{stroke:none;opacity:.74}
+.fwash.f-std{fill:var(--forest)}.fwash.f-dark{fill:#537247}.fwash.f-deep{fill:var(--forest-deep)}
 .fwash.f-gold{fill:var(--forest-gold)}.fwash.f-sparse{fill:var(--forest);fill-opacity:.5}
 .fcanopy{fill:none;stroke:var(--forest-ink);stroke-width:.7;stroke-linejoin:round;opacity:.7}
 .fcanopy2{fill:none;stroke:var(--land-hi);stroke-width:.6;stroke-linejoin:round;opacity:.6}
@@ -60,9 +66,9 @@
 .hlh{fill:none;stroke:var(--ink-warm);stroke-width:.23;opacity:.55;stroke-linecap:round}
 .menv{fill:var(--peak-shade);opacity:.08;stroke:none}
 .z-mid .menv{opacity:.05}.z-hi .menv{display:none}
-.pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);opacity:.5}
+.pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);opacity:.65}
 .pkl{fill:none;stroke:var(--ink);stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}
-.pkh{fill:none;stroke:var(--ink);stroke-width:.42;opacity:.6;stroke-linecap:round}
+.pkh{fill:none;stroke:var(--ink);stroke-width:.34;opacity:.78;stroke-linecap:round}
 .pkk{fill:none;stroke:var(--ink);stroke-width:.5;opacity:.55;stroke-linecap:round}
 .pksnow{fill:var(--snow);stroke:none}
 .doomf{fill:var(--doom)}.lava{fill:#d8471f}
@@ -80,9 +86,10 @@
 .rv{fill:var(--river);stroke:var(--river-bank,none);stroke-width:1.7;paint-order:stroke;stroke-linejoin:round}
 .river-mouth{stroke:none}
 .road{fill:none;stroke:var(--road);stroke-linecap:round;stroke-linejoin:round;opacity:.92}
-.road-main{stroke-width:2;stroke-dasharray:6 2.5}
+.road-main{stroke-width:1.65;stroke-dasharray:6 2.5}
 .road-old{stroke-width:1.4;stroke-dasharray:3.5 3}
 .road-path{stroke-width:1;stroke-dasharray:1.5 2.5}
+.z-hi .road-main{stroke-width:1;stroke-dasharray:4 2}
 .road-dark{stroke-width:1.2;stroke-dasharray:4 2;stroke:var(--ink)}
 .roads-off .roads{display:none}
 .twf{fill:var(--land-hi)}.twl{fill:none;stroke:var(--ink);stroke-width:.7}
@@ -123,7 +130,8 @@
 
 /* Zoom-dependent artwork lives here, not in styles.css: the tile renderer
    draws the terrain from this stylesheet alone. */
-.z-lo .waves{opacity:.6}
+.z-lo .waves{opacity:.94}
+.z-lo .wvl{stroke-width:1.5}
 .z-hi .waves{opacity:.35}
 .z-hi .pkl,.z-hi .trt,.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
 .z-hi .hll{stroke-width:calc(var(--zs,1) * .5px)}
@@ -134,6 +142,8 @@
 .z-vlo .d2,.z-vlo .d3{display:none}
 .z-vlo .pkh,.z-vlo .pkk,.z-vlo .hlh,.z-vlo .mwater,.z-vlo .mreed,.z-vlo .fcell,.z-vlo .fhatch{display:none}
 .z-lo .pkk{display:none}
+.z-lo .pkl{stroke-width:1.15}
+.z-lo .pkh{stroke-width:.53}
 .z-vlo .menv{opacity:.13}
 
 /* copses, ground cover, tree shadows */

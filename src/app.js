@@ -448,7 +448,7 @@ function lodPass(quick){
     if (!isSel && !area) {
       const bL = { x0: c.x - m.w - 3, x1: c.x + 12, y0: c.y - 13, y1: c.y + 13 };
       const first = flip ? bL : b, second = flip ? b : bL;
-      const right = vw < 700 && c.y >= 108 && c.y < 465 ? vw - 56 : vw - 4;
+      const right = !viewport.mapOnly && vw < 700 && c.y >= 108 && c.y < 465 ? vw - 56 : vw - 4;
       const fits = x => x.x0 >= 4 && x.x1 <= right;
       if (vw < 700 && !fits(first) && !fits(second)) { m.el.classList.add('off'); continue; }
       const free = x => fits(x) && !hits(grid, x) && !hits(ogrid, x);
