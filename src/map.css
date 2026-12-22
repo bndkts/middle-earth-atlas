@@ -249,3 +249,25 @@
 .detail-art .dt-pot{fill:#635e50;stroke:var(--ink)}
 /* The live scale already tracks zoom and the available screen space. */
 .scalebar{display:none}
+
+/* Live artwork above the terrain tiles. Its ground line stays at the place. */
+.landmark:not(.hid){pointer-events:visiblePainted;cursor:pointer}
+.landmark.hid,.landmark .chimney-wisp{pointer-events:none}
+.silver-stream{fill:#a1cbd2;stroke:var(--river-ink);stroke-width:.35}
+.slate,.thatch,.moon-stone{stroke:var(--ink);stroke-width:.55;stroke-linejoin:round}
+.slate{fill:#597c78}
+.thatch{fill:#deb150}
+.moon-stone{fill:#b3c9b0}
+.moon-fire{fill:none;stroke:#eaffb0;stroke-width:.9}
+.chimney-wisp,.ash-wisp{fill:var(--ink);opacity:.28}
+.ash-wisp{opacity:.17}
+.embers{fill:none;stroke:#de6e31;stroke-width:1.6;stroke-linecap:round}
+@keyframes lift-smoke{
+  0%,100%{transform:translate(0,0)}
+  60%{transform:translate(2px,-4px);opacity:.08}
+}
+@keyframes dim-embers{50%{opacity:.25}}
+@media(prefers-reduced-motion:no-preference){
+  .ash-wisp,.chimney-wisp{animation:lift-smoke 4s ease-in-out 2}
+  .embers{animation:dim-embers 2.4s ease-in-out 3}
+}

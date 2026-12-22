@@ -8,6 +8,28 @@ const star = (x, y) => path(`M${x-1.4} ${y}h2.8m-1.4-1.4v2.8`, 'dt-gold');
 const leaves = path('M-9 5q-5-4-3-7 5 1 3 7m1-2q4-5 7-3-1 4-7 3M10 6q-3-6 0-8 4 3 0 8m1-2q4-4 6-1-2 3-6 1', 'dt-leaf');
 
 export const DETAILS = [
+  { id:'westfold-riders', place:'edoras', x:1352, y:1502, z:3.2, from:2569,
+    title:'Hooves in the grass', label:'Along the ridgeline',
+    text:'The grass folds into a dark line beneath three sets of hooves. An imagined patrol has stopped to listen before crossing the next ridge.',
+    art:[[-12,2],[0,-3],[11,4]].map(([x,y])=>`<g transform="translate(${x} ${y})">${path('M-6 2l2-4 5 1 2-4 3 2-1 1-1 3-2 2 2 4H3L0 3h-2l-3 4h-1l2-5Z','dt-earth')}${path('M-2-2v-5l2-1 2 6-2 2Z','dt-leaf')}${ellipse(-1,-9,1.3,1.5,'dt-gold-fill')}${path('M1 1L4-12M-4-1l-4 3','dt-fine')}</g>`).join('') + grass },
+  { id:'broken-keel', place:'dol-amroth', x:1130, y:1843, z:3.2,
+    title:'The last tide', label:'A broken keel',
+    text:'Only the ribs of the little ship still rise above the water. In this imagined corner of the bay, gulls have claimed the last dry spar.',
+    art:path('M-17 1Q-9 5 2 3L15-1 9 6-8 8Z','dt-warm') +
+      path('M-13 2l-2-6m7 7-1-5m6 5 3-13M6 2l-2-5m8 3 2-6M-1-6l7 3','dt-wood') +
+      path('M-18 6q6-2 11 1t12-1l12-1M-12 11l9-1m6-1h10','dt-blue') +
+      path('M-16-9q3-1 5 2 1-3 5-2M6-12q3-2 4 1 2-3 5-2','dt-fine') },
+  { id:'ivy-watch', place:'weathertop', x:936, y:854, z:4.4,
+    title:'A window full of leaves', label:'The old watch',
+    text:'Ivy threads through a broken arch where a sentry once looked across the road. A little imagined ruin among the Weather Hills.',
+    art:path('M-14 8l2-6h3l-1-14h4v4l4-1v-5h5v5h5L7 3l6 1 2 5H3V0Q-1-6-4 0v9Z','dt-stone') +
+      path('M-10-4h18M-9 1h5m8 0h3m-14-5v4M1-9v5M-6 2v5M8 5v3','dt-fine') +
+      path('M9-9Q3-6 6 1Q9 5 3 9','dt-leaf') + leaves + grass },
+  { id:'high-nest', place:'misty-mountains', x:1153, y:803, z:3.2,
+    title:'Above the pass', label:'On the wing',
+    text:'A pair of broad wings catches the air rising from the valley. From this imagined lookout, even the highest pass looks like a crease in the rock.',
+    art:path('M-19-9Q-9-10-2-3L2-6 5-5 3-3Q9-9 19-8L13-5l4 1-6 1 3 1-9 3-2 3 3 5-8-1 1-5-7-3-7-1 4-2-6-1 4-1Z','dt-earth') +
+      path('M-15-7l10 4m-6 0 7 2M14-6L6-3m5 1-7 2M0 5v2','dt-fine') + ellipse(2,-4,.5,.5,'dt-ink') },
   { id:'second-breakfast', place:'hobbiton', x:685, y:909, z:3.2, from:1601,
     title:'A little second breakfast', label:'A table for two',
     text:'Two cups, a generous loaf, and absolutely no hurry. A small picnic imagined for the green country around Hobbiton; adventures can wait until the kettle is empty.',
