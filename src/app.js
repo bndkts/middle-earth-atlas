@@ -122,6 +122,37 @@ const MK = [];
   mkLayer.appendChild(frag);
   const ring = document.createElement('div'); ring.className = 'ring'; ring.id = 'ring'; ring.innerHTML = '<i></i>'; mkLayer.appendChild(ring);
 })();
+// Keep one keyboard target when the place name yields to other lettering.
+const illustratedMarkers = MK.filter(m => m.landmark);
+function syncLandmarkFocus(){
+  for (const {p,landmark,shown} of illustratedMarkers) {
+    const x = p.x*V.s+V.tx, y = p.y*V.s+V.ty;
+    const available = !(shown && LAYERS.labels) && placeVisibleInTime(p)
+      && x >= 0 && x <= viewport.width && y >= 0 && y <= viewport.height;
+    if (available === landmark.hasAttribute('tabindex')) continue;
+    if (available) {
+      landmark.setAttribute('tabindex', '0');
+      landmark.setAttribute('role', 'button');
+      landmark.setAttribute('aria-label', p.n);
+    } else {
+      landmark.removeAttribute('tabindex');
+      landmark.removeAttribute('role');
+      landmark.removeAttribute('aria-label');
+    }
+  }
+}
+function activateLandmark(e){
+  const el = e.target.closest('.landmark[tabindex]');
+  if (!el) return;
+  e.preventDefault();
+  selectPlace(byId[el.dataset.pid], {fly:true});
+}
+$('#terrain').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') activateLandmark(e);
+});
+$('#terrain').addEventListener('click', e => {
+  if (e.detail === 0) activateLandmark(e);
+});
 // Keyboard and assistive clicks have no matching pointer-up.
 mkLayer.addEventListener('click', e => {
   const marker = e.target.closest('.mk');
@@ -231,6 +262,7 @@ function placeMarkers(force){
   const s = V.s;
   if (!force && s === lastPosS) return;
   lastPosS = s;
+  if (force) syncLandmarkFocus();
   { const hp = hovRef.get(); if (hp) hovRef.el.style.transform = `translate3d(${(hp.x * s).toFixed(1)}px,${(hp.y * s).toFixed(1)}px,0)`; }
   if (hovRef.wp) wpEl.style.transform = `translate3d(${(hovRef.wp.x * s).toFixed(1)}px,${(hovRef.wp.y * s).toFixed(1)}px,0)`;
   for (const m of shownMk) m.el.style.transform = `translate3d(${(m.p.x * s).toFixed(1)}px,${(m.p.y * s).toFixed(1)}px,0)` + (m.flip ? ' translateX(-100%)' : '');
@@ -1132,6 +1164,15 @@ function renderPlace(p){
     <div class="list">${nb.map(([d, o]) => rowHTML(o, distanceEligible(p) && distanceEligible(o) ? `<span class="dist">${estimateLabel(d)} mi on map</span>` : '')).join('')}</div>
     ${src ? `<p class="src" style="margin-top:12px">Source: <a href="${esc(src)}" target="_blank" rel="noopener">${esc(decodeURIComponent(src.replace(TG,'')).replace(/_/g,' '))} — Tolkien Gateway</a></p>` : ''}`;
 }
+// Only previously viewed paintings are cached. Preserve the credit and link
+// if a visitor opens another place offline.
+$('#m-place').addEventListener('error', event => {
+  const img = event.target;
+  if (!img.matches('.artwork-expand img')) return;
+  const link = img.parentElement;
+  link.classList.add('unavailable');
+  link.textContent = 'Artwork unavailable · Try opening the full image ↗';
+}, true);
 $('#m-place').addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) return selectPlace(byId[go.dataset.go], { fly: true });
   if (e.target.closest('[data-back]')) { clearSelection(); mode(activeCat || q.value ? 'search' : 'explore'); return; }
@@ -1147,7 +1188,7 @@ LAYERS.details ??= true;
 function applyLayers(){
   mapEl.classList.toggle('tlabels-off', !LAYERS.terrain); mapEl.classList.toggle('roads-off', !LAYERS.roads); mapEl.classList.toggle('realms-on', LAYERS.realms);
   mkLayer.style.visibility = LAYERS.labels ? '' : 'hidden';
-  drawJourneys(); updateRealms(); store.set('layers', LAYERS);
+  drawJourneys(); updateRealms(); syncLandmarkFocus(); store.set('layers', LAYERS);
   updateDetails();
 }
 function updateRealms(){ const y = tlOn ? tlYear : 3019; $$('#realms .realm').forEach(r => { const f = r.dataset.from != null ? +r.dataset.from : null, t = r.dataset.to != null ? +r.dataset.to : null; r.classList.toggle('on', (f == null || f <= y) && (t == null || t >= y)); });

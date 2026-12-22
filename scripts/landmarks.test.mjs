@@ -41,3 +41,24 @@ test('motion is finite and only enabled for visitors who allow it',()=>{
   assert.match(css,/animation:dim-embers [^}]* 3}/);
   assert.doesNotMatch(css,/infinite/);
 });
+
+test('keyboard focus transfers to visible artwork when the marker is unavailable',()=>{
+  const attrs=new Map();
+  const landmark={hasAttribute:key=>attrs.has(key),setAttribute:(key,v)=>attrs.set(key,v),removeAttribute:key=>attrs.delete(key)};
+  const marker={p:{x:50,y:50,n:'Edoras'},landmark,shown:true};
+  const context=vm.createContext({illustratedMarkers:[marker],viewport:{width:100,height:100},
+    V:{s:1,tx:0,ty:0},LAYERS:{labels:true},placeVisibleInTime:()=>true});
+  vm.runInContext(app.slice(app.indexOf('function syncLandmarkFocus('),app.indexOf('function activateLandmark(')),context);
+  context.syncLandmarkFocus();
+  assert.equal(attrs.size,0);
+  marker.shown=false;
+  context.syncLandmarkFocus();
+  assert.equal(attrs.get('tabindex'),'0');
+  assert.equal(attrs.get('aria-label'),'Edoras');
+  marker.shown=true;context.LAYERS.labels=false;
+  context.syncLandmarkFocus();
+  assert.equal(attrs.get('role'),'button');
+  context.placeVisibleInTime=()=>false;
+  context.syncLandmarkFocus();
+  assert.equal(attrs.size,0);
+});

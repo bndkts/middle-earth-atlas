@@ -8,7 +8,7 @@ const star = (x, y) => path(`M${x-1.4} ${y}h2.8m-1.4-1.4v2.8`, 'dt-gold');
 const leaves = path('M-9 5q-5-4-3-7 5 1 3 7m1-2q4-5 7-3-1 4-7 3M10 6q-3-6 0-8 4 3 0 8m1-2q4-4 6-1-2 3-6 1', 'dt-leaf');
 
 export const DETAILS = [
-  { id:'westfold-riders', place:'edoras', x:1352, y:1502, z:3.2, from:2569,
+  { id:'westfold-riders', place:'edoras', x:1336, y:1496, z:3.2, from:2569,
     title:'Hooves in the grass', label:'Along the ridgeline',
     text:'The grass folds into a dark line beneath three sets of hooves. An imagined patrol has stopped to listen before crossing the next ridge.',
     art:[[-12,2],[0,-3],[11,4]].map(([x,y])=>`<g transform="translate(${x} ${y})">${path('M-6 2l2-4 5 1 2-4 3 2-1 1-1 3-2 2 2 4H3L0 3h-2l-3 4h-1l2-5Z','dt-earth')}${path('M-2-2v-5l2-1 2 6-2 2Z','dt-leaf')}${ellipse(-1,-9,1.3,1.5,'dt-gold-fill')}${path('M1 1L4-12M-4-1l-4 3','dt-fine')}</g>`).join('') + grass },

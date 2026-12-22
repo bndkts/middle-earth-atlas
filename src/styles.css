@@ -420,3 +420,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* The drawing marks the site. Keep the underlying button and focus target. */
 .mk.illustrated:not(.gone) .ic{opacity:0}
 .mk.illustrated:not(.gone) .lb{transform:translateY(8px)}
+.artwork-expand.unavailable{padding:10px;font-size:14px;color:var(--accent)}

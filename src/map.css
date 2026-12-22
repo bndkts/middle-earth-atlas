@@ -271,3 +271,4 @@
   .ash-wisp,.chimney-wisp{animation:lift-smoke 4s ease-in-out 2}
   .embers{animation:dim-embers 2.4s ease-in-out 3}
 }
+.landmark:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
