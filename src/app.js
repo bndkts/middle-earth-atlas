@@ -1171,6 +1171,7 @@ $('#m-place').addEventListener('error', event => {
   if (!img.matches('.artwork-expand img')) return;
   const link = img.parentElement;
   link.classList.add('unavailable');
+  link.removeAttribute('aria-label');
   link.textContent = 'Artwork unavailable · Try opening the full image ↗';
 }, true);
 $('#m-place').addEventListener('click', e => {
