@@ -99,6 +99,11 @@ const HIST = {'ARNOR':[-121,861],'ROHAN':[2510,null],'MIRKWOOD':[1050,3019],'GRE
 svgLabels.forEach(el => { const w = HIST[el.textContent.trim()]; if (w) { if (w[0]!=null) el.dataset.from = w[0]; if (w[1]!=null) el.dataset.to = w[1]; } });
 
 // ---------- markers ----------
+const landmarks = new Map($$('#terrain .landmark').map(el => [el.dataset.pid, el]));
+// Preserve a readable silhouette on the overview and cap it on close approaches.
+function landmarkScale(s){
+  return Math.min(2.4, 1.42 / Math.sqrt(s), 2.25 / s);
+}
 const MK = [];
 (function buildMarkers(){
   const frag = document.createDocumentFragment();
@@ -106,15 +111,53 @@ const MK = [];
     const el = document.createElement('button');
     const area = p._area && (p._svgLabel || p.t === 'road');
     el.className = `mk k${p.k} g-${TYPE_GROUP[p.t]||'set'}` + (p._area ? ' area' : '') + (area ? ' nolabel' : '');
+    const landmark = landmarks.get(p.id);
+    if (landmark) el.classList.add('illustrated');
     el.dataset.i = i; el.setAttribute('aria-label', p.n);
     el.innerHTML = (p._area ? '' : `<span class="ic">${pIcon(p)}</span>`) + `<span class="lb">${esc(p.n)}</span>`;
     if (area) el.style.display = 'none';
     frag.appendChild(el);
-    MK.push({ p, el, w: 0, area, hidden: area });
+    MK.push({ p, el, landmark, w: 0, area, hidden: area });
   });
   mkLayer.appendChild(frag);
   const ring = document.createElement('div'); ring.className = 'ring'; ring.id = 'ring'; ring.innerHTML = '<i></i>'; mkLayer.appendChild(ring);
 })();
+// Keep one keyboard target when the place name yields to other lettering.
+const illustratedMarkers = MK.filter(m => m.landmark);
+function syncLandmarkFocus(){
+  for (const {p,landmark,shown} of illustratedMarkers) {
+    const x = p.x*V.s+V.tx, y = p.y*V.s+V.ty;
+    const available = !(shown && LAYERS.labels) && placeVisibleInTime(p)
+      && x >= 0 && x <= viewport.width && y >= 0 && y <= viewport.height;
+    if (available === landmark.hasAttribute('tabindex')) continue;
+    if (available) {
+      landmark.setAttribute('tabindex', '0');
+      landmark.setAttribute('role', 'button');
+      landmark.setAttribute('aria-label', p.n);
+    } else {
+      landmark.removeAttribute('tabindex');
+      landmark.removeAttribute('role');
+      landmark.removeAttribute('aria-label');
+    }
+  }
+}
+function activateLandmark(e){
+  const el = e.target.closest('.landmark[tabindex]');
+  if (!el) return;
+  e.preventDefault();
+  selectPlace(byId[el.dataset.pid], {fly:true});
+}
+$('#terrain').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') activateLandmark(e);
+});
+$('#terrain').addEventListener('click', e => {
+  if (e.detail === 0) activateLandmark(e);
+});
+// Keyboard and assistive clicks have no matching pointer-up.
+mkLayer.addEventListener('click', e => {
+  const marker = e.target.closest('.mk');
+  if (marker && e.detail === 0) selectPlace(MK[+marker.dataset.i].p, {fly:true});
+});
 // label width estimate (px) per marker, measured once with canvas
 (function measure(){
   const c = document.createElement('canvas').getContext('2d');
@@ -219,6 +262,7 @@ function placeMarkers(force){
   const s = V.s;
   if (!force && s === lastPosS) return;
   lastPosS = s;
+  if (force) syncLandmarkFocus();
   { const hp = hovRef.get(); if (hp) hovRef.el.style.transform = `translate3d(${(hp.x * s).toFixed(1)}px,${(hp.y * s).toFixed(1)}px,0)`; }
   if (hovRef.wp) wpEl.style.transform = `translate3d(${(hovRef.wp.x * s).toFixed(1)}px,${(hovRef.wp.y * s).toFixed(1)}px,0)`;
   for (const m of shownMk) m.el.style.transform = `translate3d(${(m.p.x * s).toFixed(1)}px,${(m.p.y * s).toFixed(1)}px,0)` + (m.flip ? ' translateX(-100%)' : '');
@@ -359,7 +403,7 @@ function homeView(){
   // Fit the engraved title and compass alongside the main journey corridor.
   if (isDesktop()) {
     const s = Math.min(width / 2440, vh / 1590);
-    return {s, tx:left + width/2 - 1290*s, ty:vh/2 - 1125*s};
+    return {s, tx:left + width/2 - 1290*s, ty:vh/2 - 1143*s};
   }
   const minimum = Math.min(vw/MAPW, vh/MAPH) * 0.9;
   const s = Math.max(minimum, Math.min((vw - 30) / 1520, (vh - 200) / 1460));
@@ -383,10 +427,17 @@ function lodPass(quick){
   if (gesturing) return;
   updateDetails();
   const s = V.s, vw = viewport.width, vh = viewport.height;
-  const cand = [];
+  const cand = [], artwork = [];
   for (const m of MK) {
     const p = m.p;
     if (m.hidden) continue;
+    // A landmark remains on the sheet even when its place name is hidden.
+    if (m.landmark && placeVisibleInTime(p)) {
+      const unit = landmarkScale(s) * s;
+      const x = p.x*s + V.tx, y = p.y*s + V.ty;
+      const w = +m.landmark.dataset.halfWidth * unit;
+      artwork.push({art:m, x0:x-w, x1:x+w, y0:y-m.landmark.dataset.height*unit, y1:y+2});
+    }
     const hist = !tlOn && p.to != null && p.to < 3000;
     const k = hist ? Math.max(p.k, 3) : ((p._area && p.k === 1) ? 2 : p.k);
     m.k = k;
@@ -407,7 +458,7 @@ function lodPass(quick){
     const cx0 = Math.floor(b.x0 / cell), cx1 = Math.floor(b.x1 / cell), cy0 = Math.floor(b.y0 / cell), cy1 = Math.floor(b.y1 / cell);
     for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
       const arr = g.get(cx + ',' + cy); if (!arr) continue;
-      for (const o of arr) if (!o.L?.hidden && b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) return o;
+      for (const o of arr) if ((!o.art || o.art !== b.owner) && !o.L?.hidden && b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) return o;
     }
     return null;
   }
@@ -415,6 +466,7 @@ function lodPass(quick){
     const cx0 = Math.floor(b.x0 / cell), cx1 = Math.floor(b.x1 / cell), cy0 = Math.floor(b.y0 / cell), cy1 = Math.floor(b.y1 / cell);
     for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) { const k = cx + ',' + cy; if (!g.has(k)) g.set(k, []); g.get(k).push(b); }
   }
+  for (const box of artwork) putIn(grid, box);
   // 1. lettering drawn on the sheet: big names are fixed obstacles; small ones are placed
   //    largest-first and hidden when they would sit on a bigger name.
   const minors = [];
@@ -425,6 +477,7 @@ function lodPass(quick){
       const bx = L.boxes.map(b => ({ x0: b[0] * s + V.tx, y0: b[1] * s + V.ty, x1: b[2] * s + V.tx, y1: b[3] * s + V.ty, L, big }));
       if (!bx.some(b => b.x1 > 0 && b.x0 < vw && b.y1 > 0 && b.y0 < vh)) { L.vis = false; continue; }
       L.vis = true; L.sb = bx; L.hidden = false;
+      if (bx.some(b => hits(grid,b))) { L.hidden = true; continue; }
       if (L.major) bx.forEach(b => putIn(ogrid, b)); else minors.push(L);
     }
     minors.sort((a, b) => b.size - a.size);
@@ -442,11 +495,13 @@ function lodPass(quick){
   //    prefer the side that avoids it; minor places yield to lettering entirely.
   for (const c of cand) {
     const m = c.m, area = m.p._area, k = m.k;
-    const b = area ? { x0: c.x - m.w / 2 - 3, x1: c.x + m.w / 2 + 3, y0: c.y - 12, y1: c.y + 12 } : { x0: c.x - 12, x1: c.x + m.w + 3, y0: c.y - 13, y1: c.y + 13 };
+    const y = c.y + (m.landmark && placeVisibleInTime(m.p) ? 8 : 0);
+    const b = area ? { x0: c.x - m.w / 2 - 3, x1: c.x + m.w / 2 + 3, y0: c.y - 12, y1: c.y + 12 } : { x0: c.x - 12, x1: c.x + m.w + 3, y0: y - 11, y1: y + 11 };
+    b.owner = m;
     const isSel = selected && selected.id === m.p.id;
     let flip = !isSel && (m.was ? m.flip : ['hobbiton','mount-doom','dol-amroth'].includes(m.p.id));
     if (!isSel && !area) {
-      const bL = { x0: c.x - m.w - 3, x1: c.x + 12, y0: c.y - 13, y1: c.y + 13 };
+      const bL = { owner:m, x0: c.x - m.w - 3, x1: c.x + 12, y0: y - 11, y1: y + 11 };
       const first = flip ? bL : b, second = flip ? b : bL;
       const right = !viewport.mapOnly && vw < 700 && c.y >= 108 && c.y < 465 ? vw - 56 : vw - 4;
       const fits = x => x.x0 >= 4 && x.x1 <= right;
@@ -521,6 +576,8 @@ function measureLabels(){
 }
 function svgLabelLOD(){
   if (gesturing) return;
+  const scale = landmarkScale(V.s).toFixed(3);
+  for (const el of landmarks.values()) el.firstElementChild.setAttribute('transform', 'scale(' + scale + ')');
   const s = V.s, y = tlOn ? tlYear : 3019;
   for (let i = 0; i < LBL.length; i++) {
     const L = LBL[i];
@@ -599,7 +656,7 @@ function updateScale(){
       mapEl.classList.remove('dragging'); if (gesturing) endGesture();
       if (!moved && !cancelled) {
         const tgt = downTarget || e.target;
-        const t = tgt.closest('.mk'); const ev = tgt.closest('.ev'); const ml = tgt.closest('.ml'); const cp = tgt.closest('.chapter-pin');
+        const t = tgt.closest('.mk'); const ev = tgt.closest('.ev'); const ml = tgt.closest('.ml,.landmark'); const cp = tgt.closest('.chapter-pin');
         const discovery = tgt.closest('[data-discovery]');
         const now = performance.now();
         if (cp) { focusChapterLocation(+cp.dataset.location); }
@@ -695,7 +752,15 @@ function setMapOnly(on){
   mapOnly.setAttribute('aria-pressed', String(on));
   mapOnly.title = on ? 'Show controls (Esc)' : 'Show map only (F)';
   mapOnly.setAttribute('aria-label', mapOnly.title);
-  if (on) mapOnly.focus({preventScroll:true});
+  if (on) {
+    mapOnly.focus({preventScroll:true});
+    // Browsers without element fullscreen still get the distraction-free view.
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      atlas.requestFullscreen().catch(() => {});
+    }
+  } else if (document.fullscreenElement === atlas) {
+    document.exitFullscreen().catch(() => {});
+  }
   clamp(); apply();
   if (!on && activeChapter) fitChapter(activeChapter);
   else if (!on && selected) flyTo(selected.x, selected.y, V.s);
@@ -706,6 +771,10 @@ panelToggle.onclick = () => {
   else if (selected) flyTo(selected.x, selected.y, V.s);
 };
 mapOnly.onclick = () => setMapOnly(!viewport.mapOnly);
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement !== atlas) setMapOnly(false);
+  else if (!viewport.mapOnly) document.exitFullscreen().catch(() => {});
+});
 $('#home').onclick = () => {
   const h = homeView(), [cx,cy] = visibleCenter();
   flyTo((cx-h.tx)/h.s, (cy-h.ty)/h.s, h.s, 900);
@@ -799,7 +868,7 @@ function updateDetails(){
 function loadDetails(){
   if (detailLoading || detailLayer || detailFailed) return;
   detailLoading = true;
-  import('./details.mjs').then(module => {
+  import('./details.mjs?v=atlas-7').then(module => {
     detailLayer = module.createDetailLayer($('#details'), openDiscovery);
     detailLoading = false; updateDetails(); // Recheck current zoom, year and motion after loading.
   }).catch(() => { detailLoading = false; detailFailed = true; });
@@ -1095,6 +1164,16 @@ function renderPlace(p){
     <div class="list">${nb.map(([d, o]) => rowHTML(o, distanceEligible(p) && distanceEligible(o) ? `<span class="dist">${estimateLabel(d)} mi on map</span>` : '')).join('')}</div>
     ${src ? `<p class="src" style="margin-top:12px">Source: <a href="${esc(src)}" target="_blank" rel="noopener">${esc(decodeURIComponent(src.replace(TG,'')).replace(/_/g,' '))} — Tolkien Gateway</a></p>` : ''}`;
 }
+// Only previously viewed paintings are cached. Preserve the credit and link
+// if a visitor opens another place offline.
+$('#m-place').addEventListener('error', event => {
+  const img = event.target;
+  if (!img.matches('.artwork-expand img')) return;
+  const link = img.parentElement;
+  link.classList.add('unavailable');
+  link.removeAttribute('aria-label');
+  link.textContent = 'Artwork unavailable · Try opening the full image ↗';
+}, true);
 $('#m-place').addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) return selectPlace(byId[go.dataset.go], { fly: true });
   if (e.target.closest('[data-back]')) { clearSelection(); mode(activeCat || q.value ? 'search' : 'explore'); return; }
@@ -1110,7 +1189,7 @@ LAYERS.details ??= true;
 function applyLayers(){
   mapEl.classList.toggle('tlabels-off', !LAYERS.terrain); mapEl.classList.toggle('roads-off', !LAYERS.roads); mapEl.classList.toggle('realms-on', LAYERS.realms);
   mkLayer.style.visibility = LAYERS.labels ? '' : 'hidden';
-  drawJourneys(); updateRealms(); store.set('layers', LAYERS);
+  drawJourneys(); updateRealms(); syncLandmarkFocus(); store.set('layers', LAYERS);
   updateDetails();
 }
 function updateRealms(){ const y = tlOn ? tlYear : 3019; $$('#realms .realm').forEach(r => { const f = r.dataset.from != null ? +r.dataset.from : null, t = r.dataset.to != null ? +r.dataset.to : null; r.classList.toggle('on', (f == null || f <= y) && (t == null || t >= y)); });
