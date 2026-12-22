@@ -9,7 +9,7 @@
 .lake{fill:var(--sea);stroke:var(--ink);stroke-width:.8;stroke-opacity:.85}
 .lfl{fill:none;stroke:var(--coast-halo);stroke-width:.6}
 .realm{fill:var(--rc);stroke:var(--rcs);stroke-width:1.2;stroke-dasharray:6 4;opacity:0;transition:opacity .3s}
-.realms-on .realm.on{opacity:.17}
+.tl-on.realms-on .realm.on{opacity:.17}
 .r-green{--rc:#4f8a3a;--rcs:#2e5a1f}.r-brown{--rc:#9a6b3a;--rcs:#5d3b18}.r-blue{--rc:#3a6ea5;--rcs:#1f3f66}.r-blue2{--rc:#5f86b0;--rcs:#1f3f66}
 .r-gold{--rc:#c2952a;--rcs:#7b5a12}.r-black{--rc:#4a3d3d;--rcs:#1c1212}.r-teal{--rc:#3d8f8a;--rcs:#1e5350}.r-purple{--rc:#7b5ea8;--rcs:#44306a}
 .r-violet{--rc:#9d78c2;--rcs:#44306a}.r-rust{--rc:#b1552e;--rcs:#6b2c12}.r-sand{--rc:#c9a86a;--rcs:#7d6030}
@@ -49,7 +49,7 @@
 .tr-detail{fill:none;stroke:var(--ink);stroke-width:.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .tr-birch{fill:var(--land-hi);stroke:var(--ink-warm);stroke-width:.18;stroke-linejoin:round}
 .z-vlo .tr-detail,.z-lo .tr-detail{display:none}
-.z-lo .trees{display:none}
+.z-vlo .tr-shade,.z-vlo .trs{display:none}
 /* Regional silhouettes carry the distinction, not just a different green wash. */
 #woodland-fangorn .tr-detail,#woodland-old-forest .tr-detail{stroke-width:.3;opacity:.8}
 #woodland-lorien .tr-birch{fill:#eee0b5}
@@ -92,7 +92,7 @@
 /* lettering on the sheet */
 .lblpath{fill:none;stroke:none}
 .ml{font-family:'Cinzel',Georgia,serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:.17em;stroke-linejoin:round;pointer-events:none;letter-spacing:.22em;transition:opacity .25s}
-.ml-reg{font-weight:600;opacity:.48;letter-spacing:.26em}
+.ml-reg{font-weight:600;opacity:.68;letter-spacing:.23em;stroke-width:.10em}
 .ml-sub{font-weight:600;opacity:.84}
 .ml-forest{font-weight:600;fill:var(--forest-ink);opacity:.85}
 .ml-mtn{font-weight:600;fill:var(--ink);opacity:.86;letter-spacing:.25em}
@@ -102,7 +102,7 @@
 .ml-water{opacity:.85}
 .ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}
 .ml-cap{font-family:'IM Fell English',Georgia,serif;font-style:italic;font-weight:400;fill:var(--ink);opacity:.62;letter-spacing:.3em;stroke:none}
-.ml.hid{opacity:0}
+.ml.hid{opacity:0;pointer-events:none!important}
 .tlabels-off .mlabels{display:none}
 /* sheet furniture */
 .compass .cr-ring{fill:none;stroke:var(--ink);stroke-width:1.2;opacity:.7}.compass .cr-ring2{fill:none;stroke:var(--ink);stroke-width:.6;opacity:.5;stroke-dasharray:2 3}
@@ -237,3 +237,5 @@
 .detail-art .dt-gold-fill{fill:var(--gold);stroke:none}
 .detail-art .dt-ink{fill:var(--ink);stroke:none}
 .detail-art .dt-pot{fill:#635e50;stroke:var(--ink)}
+/* The live scale already tracks zoom and the available screen space. */
+.scalebar{display:none}
