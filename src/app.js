@@ -381,6 +381,7 @@ function flyTo(mx, my, ts, dur){ // map coords -> centre, target scale
   const t0 = performance.now();
   startGesture();
   flight = restView(s1, tx1, ty1);
+  setRouteScale(flight.s); // drawn for the arrival, so a road does not swell on the way
   const ls0 = Math.log(s0), ls1 = Math.log(s1);
   // zoom-out bump for long hops
   const bump = dist > 500 ? Math.min(0.9, dist / 3000) : 0;
@@ -574,8 +575,11 @@ function measureLabels(){
   if (wasOff) mapEl.classList.add('tlabels-off');
   LBL_MEASURED = true;
 }
+// Routes keep their width on screen: one screen pixel, in map units.
+function setRouteScale(s){ dyn.style.setProperty('--route-px', (1 / s).toFixed(4)); }
 function svgLabelLOD(){
   if (gesturing) return;
+  setRouteScale(V.s);
   const scale = landmarkScale(V.s).toFixed(3);
   for (const el of landmarks.values()) el.firstElementChild.setAttribute('transform', 'scale(' + scale + ')');
   const s = V.s, y = tlOn ? tlYear : 3019;
@@ -1228,7 +1232,7 @@ function drawJourneys(){
   JOURNEYS.forEach(j => {
     if (!LAYERS.journeys[j.id]) return;
     const d = routePath(j.legs);
-    html += `<path class="jr-glow" d="${d}"/><path class="jr" d="${d}" style="stroke:${j.color}"/>` + j.legs.map(l => `<circle class="jr-pt" cx="${l.x}" cy="${l.y}" r="2.2" style="stroke:${j.color}"/>`).join('');
+    html += `<path class="jr-glow" d="${d}"/><path class="jr" d="${d}" style="stroke:${j.color}"/>` + j.legs.map(l => `<circle class="jr-pt" cx="${l.x}" cy="${l.y}" r="4" style="stroke:${j.color}"/>`).join('');
   });
   $('#jlayer') && $('#jlayer').remove();
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'jlayer'; g.innerHTML = html; dyn.prepend(g);
@@ -1290,7 +1294,7 @@ function drawDir(){
   $('#dlayer') && $('#dlayer').remove();
   if (!dirA || !dirB) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'dlayer';
-  g.innerHTML = `<line class="dirline" x1="${dirA.x}" y1="${dirA.y}" x2="${dirB.x}" y2="${dirB.y}"/><circle class="dirend" cx="${dirA.x}" cy="${dirA.y}" r="3"/><rect class="dirend" x="${dirB.x-3}" y="${dirB.y-3}" width="6" height="6"/>`;
+  g.innerHTML = `<line class="dirline" x1="${dirA.x}" y1="${dirA.y}" x2="${dirB.x}" y2="${dirB.y}"/><circle class="dirend" cx="${dirA.x}" cy="${dirA.y}" r="5"/><rect class="dirend" x="${dirB.x-5}" y="${dirB.y-5}" width="10" height="10"/>`;
   dyn.appendChild(g);
   // fit both
   const cx = (dirA.x + dirB.x) / 2, cy = (dirA.y + dirB.y) / 2; const span = Math.max(Math.abs(dirA.x - dirB.x), Math.abs(dirA.y - dirB.y)) + 200;

@@ -31,7 +31,7 @@ test('Eryn Vorn is mapped on the Minhiriath side of the Brandywine mouth',()=>{
     assert.ok(+x>mouth.x && +x<830,'Trees must lie between the Baranduin and Greyflood');
     assert.ok(Math.abs(+x-forest.x)<50 && Math.abs(+y-forest.y)<50,'Trees must surround the place marker');
   }
-  for(const layer of ['shadow','wash','wash-inner','wash-middle','wash-core','canopy','canopy-detail']){
+  for(const layer of ['shadow','wash','wash-inner','wash-middle','wash-core','canopy']){
     const element=html.match(new RegExp(`<path id="eryn-vorn-${layer}"[^>]* d="([^"]+)"`));
     assert.ok(element,`Missing relocated forest layer: ${layer}`);
     const coords=element[1].match(/-?\d+(?:\.\d+)?/g).map(Number);

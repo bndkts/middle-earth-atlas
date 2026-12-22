@@ -11,7 +11,6 @@
 .hedges{fill:none;stroke:var(--forest-ink);stroke-width:1.2;opacity:.7;stroke-linecap:round;stroke-dasharray:1.8 1.2 .3 1.4}
 .fl{fill:none;stroke:var(--coast-halo);stroke-linejoin:round;stroke-linecap:round}
 .land{fill:var(--land);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
-.tone{stroke:none}
 .lake{fill:var(--sea);stroke:var(--ink);stroke-width:.8;stroke-opacity:.85}
 .lfl{fill:none;stroke:var(--coast-halo);stroke-width:.6}
 .realm{fill:var(--rc);stroke:var(--rcs);stroke-width:1.2;stroke-dasharray:6 4;opacity:0;transition:opacity .3s}
@@ -44,11 +43,10 @@
 .fwash.f-std{fill:var(--forest)}.fwash.f-dark{fill:#537247}.fwash.f-deep{fill:var(--forest-deep)}
 .fwash.f-gold{fill:var(--forest-gold)}.fwash.f-sparse{fill:var(--forest);fill-opacity:.5}
 .fcanopy{fill:none;stroke:var(--forest-ink);stroke-width:.7;stroke-linejoin:round;opacity:.7}
-.fcanopy2{fill:none;stroke:var(--land-hi);stroke-width:.6;stroke-linejoin:round;opacity:.6}
 .fshadow{fill:var(--ink);opacity:.12}
 .fwash2{fill:var(--forest-ink);opacity:.055}
 .z-hi .fcanopy{opacity:.35}
-.trt{stroke:var(--ink);stroke-width:.8;fill:none}
+.trt{stroke:var(--ink);stroke-width:calc(var(--zs,1) * .8px);fill:none}
 .trc{fill:var(--tc,var(--tree));stroke:var(--ink);stroke-width:.3;stroke-linejoin:round;stroke-linecap:round}
 .trb{fill:var(--ink-warm)}
 .tr-shade{fill:var(--ink);opacity:.18}
@@ -59,16 +57,18 @@
 /* Regional silhouettes carry the distinction, not just a different green wash. */
 #woodland-fangorn .tr-detail,#woodland-old-forest .tr-detail{stroke-width:.3;opacity:.8}
 #woodland-lorien .tr-birch{fill:#eee0b5}
-/* hills & mountains */
+/* hills & mountains
+   Contours thin out as the map comes closer. Glyph parts live inside <use>, where
+   `.z-hi .pkl` never matches: only inherited variables such as --zs get through. */
 .hlground{fill:var(--land)}
 .hlshade{fill:var(--ink-warm);opacity:.12}
-.hll{fill:none;stroke:var(--ink);stroke-width:.45;stroke-linecap:round;stroke-linejoin:round}
+.hll{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-linejoin:round}
 .hlh{fill:none;stroke:var(--ink-warm);stroke-width:.23;opacity:.55;stroke-linecap:round}
 .menv{fill:var(--peak-shade);opacity:.08;stroke:none}
 .z-mid .menv{opacity:.05}.z-hi .menv{display:none}
 .pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);opacity:.65}
-.pkl{fill:none;stroke:var(--ink);stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}
-.pkh{fill:none;stroke:var(--ink);stroke-width:.34;opacity:.78;stroke-linecap:round}
+.pkl{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * var(--ridge,.9px));stroke-linejoin:round;stroke-linecap:round}
+.pkh{fill:none;stroke:var(--ink);stroke-width:var(--hatch,.34px);opacity:.78;stroke-linecap:round}
 .pkk{fill:none;stroke:var(--ink);stroke-width:.5;opacity:.55;stroke-linecap:round}
 .pksnow{fill:var(--snow);stroke:none}
 .doomf{fill:var(--doom)}.lava{fill:#d8471f}
@@ -133,8 +133,7 @@
 .z-lo .waves{opacity:.94}
 .z-lo .wvl{stroke-width:1.5}
 .z-hi .waves{opacity:.35}
-.z-hi .pkl,.z-hi .trt,.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
-.z-hi .hll{stroke-width:calc(var(--zs,1) * .5px)}
+.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
 
 /* ---------- zoom LOD ----------
    Glyphs are tagged d2/d3 by their rendered size; below ~2 CSS px they are dropped,
@@ -142,13 +141,11 @@
 .z-vlo .d2,.z-vlo .d3{display:none}
 .z-vlo .pkh,.z-vlo .pkk,.z-vlo .hlh,.z-vlo .mwater,.z-vlo .mreed,.z-vlo .fcell,.z-vlo .fhatch{display:none}
 .z-lo .pkk{display:none}
-.z-lo .pkl{stroke-width:1.15}
-.z-lo .pkh{stroke-width:.53}
+.z-lo .mountains{--ridge:1.15px;--hatch:.53px}
 .z-vlo .menv{opacity:.13}
 
 /* copses, ground cover, tree shadows */
 .trs{fill:var(--ink);opacity:.13}
-.cw{opacity:.55}
 .gc-grass,.gc-heath{opacity:.9}.gc-hummock{opacity:.8}
 .z-vlo .ground{display:none}
 
@@ -180,7 +177,7 @@
 .cr-web{fill:none;stroke:var(--ink-warm);stroke-width:.25;opacity:.28}
 .cr-cloth{fill:#824630;stroke:var(--ink);stroke-width:.5;stroke-linejoin:round}
 .cr-leaf{fill:var(--forest-dark);stroke:var(--ink);stroke-width:.4}
-.grl{fill:none;stroke:var(--ink-warm);stroke-width:.95;stroke-linecap:round;opacity:.72}
+.grl{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .95px);stroke-linecap:round;opacity:.72}
 .htd{fill:var(--ink-warm);opacity:.55}
 .hml{fill:var(--land-hi);stroke:var(--ink);stroke-width:.75;opacity:.65;stroke-linecap:round}
 .hmh{fill:none;stroke:var(--ink);stroke-width:.4;opacity:.4;stroke-linecap:round}

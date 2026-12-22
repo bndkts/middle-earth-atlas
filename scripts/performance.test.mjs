@@ -438,3 +438,17 @@ test('map emphasis animations settle instead of repainting indefinitely', () => 
   }
   assert.ok(!source.includes('setInterval('), 'idle view persistence must not poll storage');
 });
+
+test('routes keep their screen width by following the settled zoom', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const h = harness(), set = [];
+  h.context.dyn = { style: { setProperty: (...args) => set.push(args) } };
+  h.run(section('function setRouteScale(', 'function svgLabelLOD('));
+  h.run('setRouteScale(4)');
+  assert.deepEqual(set, [['--route-px', '0.2500']]);
+  // non-scaling-stroke ignores the CSS transform on #world and let lines grow with the zoom.
+  for (const name of ['jr', 'jr-glow', 'jr-prog', 'dirline']) {
+    assert.match(css, new RegExp('\\.' + name + '\\{[^}]*stroke-width:calc\\([\\d.]+px \\* var\\(--route-px\\)\\)'), name);
+  }
+  assert.doesNotMatch(css, /non-scaling-stroke/);
+});

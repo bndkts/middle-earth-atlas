@@ -60,7 +60,7 @@ test('river mouths retain channel-scale widths instead of triangular flares', ()
 test('Eryn Vorn woodland and its shadow stay on the coastal landmass', () => {
   const coast = outline(html.match(/<path id="landp"[^>]* d="([^"]+)"/)[1]);
   const layers = [...html.matchAll(/<path id="eryn-vorn-[^"]+"[^>]*>/g)];
-  assert.equal(layers.length, 7);
+  assert.equal(layers.length, 6);
   for (const [element] of layers) {
     const [dx, dy] = element.match(/transform="translate\((\S+) (\S+)\)"/)?.slice(1).map(Number) || [0, 0];
     for (const [x, y] of outline(element.match(/ d="([^"]+)"/)[1])) {
@@ -130,4 +130,18 @@ test('both road bridges follow their recorded timeline window',()=>{
   const bridges=[...html.matchAll(/<use href="#stone-crossing"[^>]+>/g)];
   assert.equal(bridges.length,2);
   for(const [bridge] of bridges) assert.match(bridge,/class="deco" data-from="-121"/);
+});
+
+test('glyph contours scale through inherited variables, not selectors that never match',()=>{
+  const css=readFileSync(new URL('../src/map.css',import.meta.url),'utf8');
+  // Parts of a <use> live in a shadow tree: `.z-hi .pkl` cannot reach them.
+  for(const part of ['pkl','hll','trt','grl']){
+    assert.match(css,new RegExp('^\\.'+part+'\\{[^}]*stroke-width:calc\\(var\\(--zs,1\\)','m'),part);
+    assert.doesNotMatch(css,new RegExp('\\.z-\\w+ \\.'+part+'[^{]*\\{stroke-width'),part);
+  }
+});
+
+test('regional washes are soft gradients without a cut-out outline',()=>{
+  assert.doesNotMatch(html,/class="tone"|url\(#tone\d/);
+  assert.match(html,/fill="url\(#wash-brown\)"/);
 });
