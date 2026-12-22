@@ -15,10 +15,10 @@ test('the atlas registers a root-scoped service worker',()=>{
 
 test('the service worker precaches the complete interactive shell',()=>{
   const worker=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
-  for(const asset of ['/', '/offline.html', '/src/data.js?v=atlas-3', '/src/chapters.js', '/src/reading.js', '/src/tiles.js?v=atlas-4', '/src/app.js?v=atlas-5', '/src/details.mjs', '/src/styles.css?v=atlas-5', '/src/map.css?v=atlas-5', '/src/images.js', '/assets/texture.png']){
+  for(const asset of ['/', '/offline.html', '/src/data.js?v=atlas-3', '/src/chapters.js', '/src/reading.js', '/src/tiles.js?v=atlas-4', '/src/app.js?v=atlas-6', '/src/details.mjs', '/src/styles.css?v=atlas-6', '/src/map.css?v=atlas-6', '/src/images.js', '/assets/texture.png']){
     assert.ok(worker.includes(JSON.stringify(asset)),asset);
   }
-  assert.match(worker,/const CACHE=CACHE_PREFIX\+'2026-12-atlas-5'/);
+  assert.match(worker,/const CACHE=CACHE_PREFIX\+'2026-12-atlas-6'/);
   assert.match(worker,/request\.method !== 'GET'/);
   assert.match(worker,/url\.origin !== self\.location\.origin/);
   assert.match(worker,/SKIP_WAITING/);

@@ -103,3 +103,25 @@ test('tree silhouettes render above hill and mountain fills but below rivers and
       'Moving tree groups must preserve their regional palette');
   }
 });
+
+test('regional watercolours have transparent edges and stay under the lakes',()=>{
+  const washes=[...html.matchAll(/<radialGradient id="(wash-[a-z]+)">(.*?)<\/radialGradient>/g)];
+  assert.ok(washes.length>=7);
+  for(const [,id,stops] of washes){
+    assert.match(stops,/offset="1"[^>]+stop-opacity="0"/);
+    const paint=html.indexOf('fill="url(#'+id+')"');
+    assert.ok(paint>html.indexOf('<g class="tones" clip-path="url(#landclip)">') && paint<html.indexOf('<g class="lakes">'));
+  }
+});
+
+test('each peak has a distinct ridge, shade and hatching for the canvas renderer',()=>{
+  const crests=new Set();
+  for(const id of ['pk0','pk1','pk2','pk3','pks']){
+    const group=html.split('<g id="'+id+'">')[1].split('</g>')[0];
+    const ridge=group.match(/class="pkl" d="([^"]+)"/)[1];
+    crests.add(ridge);
+    assert.ok(group.includes('class="pkf" d="'+ridge+'Z"'));
+    for(const layer of ['pks','pkh','pkk']) assert.ok(group.includes('class="'+layer+'"'));
+  }
+  assert.equal(crests.size,5);
+});
