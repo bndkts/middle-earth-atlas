@@ -439,7 +439,7 @@ test('map emphasis animations settle instead of repainting indefinitely', () => 
   assert.ok(!source.includes('setInterval('), 'idle view persistence must not poll storage');
 });
 
-test('routes keep about their screen width while zooming and exactly at rest', () => {
+test('routes grow gently with the zoom and always stay wider than a road', () => {
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   const { h } = applyHarness(false);
   let px = 1 / 4;
@@ -451,16 +451,17 @@ test('routes keep about their screen width while zooming and exactly at rest', (
   const steps = [4]; while (steps.at(-1) > 0.5) steps.push(steps.at(-1) * 0.93);
   for (const s of [...steps, ...steps.slice().reverse()]) {
     h.run(`V.s = ${s}; apply()`);
-    const width = 3 * s * px;
-    assert.ok(width > 1.9 && width < 4.6, `${width.toFixed(2)} px at ${s.toFixed(2)}`);
+    const width = (3 * px + 0.9) * s;
+    assert.ok(width > 2.3 && width < 3 * 1.52 + 0.9 * s, `${width.toFixed(2)} px at ${s.toFixed(2)}`);
+    if (s > 0.8) assert.ok(width > 1.65 * s * (s > 2.2 ? 0.61 : 1), `thinner than a main road at ${s.toFixed(2)}`);
   }
   // At rest the label pass sets the exact value.
   h.context.gesturing = false; h.context.tlOn = false; h.context.V.s = 4;
   h.run(section('function svgLabelLOD(', '// ---------- scale bar ----------')); h.run('svgLabelLOD()'); assert.equal(px, 0.25);
   // non-scaling-stroke ignores the CSS transform on #world and let lines grow with the zoom.
   assert.doesNotMatch(css, /non-scaling-stroke/);
-  for (const name of ['jr', 'jr-glow', 'jr-prog', 'dirline']) {
-    assert.match(css, new RegExp('\\.' + name + '\\{[^}]*stroke-width:calc\\([\\d.]+px \\* var\\(--route-px\\)\\)'), name);
+  for (const [name, width] of [['jr', '3px * var(--route-px) + .9px'], ['jr-glow', '6px * var(--route-px) + 1.1px'], ['jr-prog', '4px * var(--route-px) + .9px'], ['dirline', '2.5px * var(--route-px)']]) {
+    assert.ok(css.split('\n').some(line => line.startsWith('.' + name + '{') && line.includes('stroke-width:calc(' + width + ')')), name);
   }
   assert.match(css, /\.jr\{[^}]*stroke-dasharray:calc\(/);
   assert.match(css, /\.jr-pt,\.dirend\{[^}]*transform:scale\(var\(--route-px\)\)/);

@@ -9,7 +9,9 @@ enclosed by the darkest mountains, instead of a grey oval behind cream peaks.
 
 - No place, coast, river, road or label anchor moves. Every peak and hill keeps
   its position, scale and visibility bucket; a test pins them. The main ridge also
-  shows in the phone overview, where other ranges thin out.
+  shows in the phone overview.
+- What stands on the dark ground has to stay readable: the road is pale, the Black
+  Gate has a lit edge, and Gorgoroth and Udûn are lettered in a darker ink.
 - Original flat SVG drawings only: no raster art, gradients, filters or nested
   groups inside glyph symbols, because `src/tiles.js` stamps them on canvas.
 - Light comes from the left, as everywhere else on the map.
@@ -47,5 +49,6 @@ enclosed by the darkest mountains, instead of a grey oval behind cream peaks.
 `node scripts/refine-mordor.mjs --write` applies the profile; without `--write`
 it checks that `index.html` is up to date. It is deterministic, changes symbol
 references, classes and inline opacity only, and draws the ground details from a fixed seed.
-It cannot restore the shared peaks: to shrink the region, first restore the relief
-in `index.html` from git.
+It cannot restore the peaks of other ranges: to shrink the region, first restore the
+relief in `index.html` from git. After any change run `scripts/refine-regions.mjs --write`
+as well, Mordor first and the other regions second.

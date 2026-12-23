@@ -8,8 +8,10 @@ name, while the map still looks like one hand-coloured engraving.
 ## What stays fixed
 
 - No place, coast, river, road or label anchor moves. All 2,292 peaks and hills
-  keep their position, scale and visibility bucket; `scripts/mordor.test.mjs` pins
-  them with a digest.
+  keep their position, scale, visibility bucket and zoom class;
+  `scripts/mordor.test.mjs` pins them with a digest. Two curved range names are the
+  exception: Mountains of Angmar and Mountains of Mirkwood start earlier on their
+  path, because their last letters used to be cut off.
 - Light comes from the left. Symbols are flat paths, because `src/tiles.js` stamps
   them on canvas; colour reaches them only through inherited custom properties.
 - Large parts of Eriador, Enedwaith and Rhovanion stay plain parchment. The map
@@ -32,7 +34,8 @@ weaker shade let the main ridge lead instead of dissolving into noise.
 | Grey Mountains, Iron Hills, Emyn Duir | `rg-grey`, `rg-iron`, `rg-duir` | `gm0`–`gm3` |
 | Blue Mountains | `rg-blue` | `bm0`–`bm3` |
 | Emyn Muil | `rg-muil` | `em0`–`em4` |
-| Shire, downs, Ettenmoors, Dunland, Gondor's hills, Brown Lands, eastern steppe | `rg-shire`, `rg-downs`, `rg-moor`, `rg-dun`, `rg-green`, `rg-brown`, `rg-steppe` | shared hills, own colour |
+| Shire, downs, Ettenmoors, Dunland, Gondor's hills, the Wold, Brown Lands, eastern steppe | `rg-shire`, `rg-downs`, `rg-moor`, `rg-dun`, `rg-green`, `rg-wold`, `rg-brown`, `rg-steppe` | shared hills, own colour |
+| Erebor | `rg-lonely` | its own landmark drawing |
 
 Gundabad, Caradhras, Celebdil, Fanuidhol, Methedras, Thrihyrne, Irensaga,
 Starkhorn and Mindolluin each have a drawing of their own at the anchor the map
@@ -47,13 +50,23 @@ trait, not an outline.
   follows the terrain. It replaces the flat outlines that used to end in a hard
   edge, for example east of the Grey Mountains.
 - **Details** (`<g class="wilds">`) are scattered from fixed seeds and keep clear of
-  water, roads, woods, places, relief and horizontal lettering.
+  water, roads, woods, places, relief and horizontal lettering. Where they stand, the
+  older repeating patterns are gone (ice, dunes, scrub in the Brown Lands, grass in Rohan).
+- **River banks** lie below the relief, so that no pale rim crosses the dark ranges.
 
 The colours and details are illustration, not claims about geology or climate.
+
+## Drawing cost
+
+Glyph parts use `fill-opacity` or `stroke-opacity`, never `opacity`: Chrome gives
+every element with `opacity` a layer effect of its own, and thousands of them delay
+the first paint on a phone. A test guards this. The scattered details also stay out
+of the very first paint (`.boot`) until `src/app.js` starts the tile renderer.
 
 ## Regenerating
 
 `node scripts/refine-regions.mjs --write` applies the profile; without `--write` it
-checks that `index.html` is up to date. To move a boundary, change `RANGES` or
+checks that `index.html` is up to date. After a change to Mordor's region, run
+`scripts/refine-mordor.mjs --write` first. To move a boundary, change `RANGES` or
 `HILLS`; to change the scatter, change `GROUND`. Mordor and the woods have their own
 scripts and are left untouched.

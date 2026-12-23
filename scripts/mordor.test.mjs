@@ -10,21 +10,21 @@ test('Mordor is generated and a second pass changes nothing',()=>{
   assert.ok(refine(html)===html,'run node scripts/refine-mordor.mjs --write');
 });
 
-test('every peak and hill keeps its place, scale and cull bucket',()=>{
+test('every peak and hill keeps its place, scale, cull bucket and zoom class',()=>{
   const relief=[...html.matchAll(/<g class="bk" data-b="([^"]+)">(.*?)<\/g>/g)].flatMap(([,bucket,body])=>
     [...body.matchAll(/<use href="#([\w-]+)" transform="([^"]+)"[^>]*>/g)].filter(m=>/^(hl|em)\d$/.test(m[1])||/\brg-/.test(m[0]))
-      .map(m=>`${/^(hl|em)\d$/.test(m[1])?'hl':'pk'}|${bucket}|${m[2]}`));
+      .map(m=>`${/^(hl|em)\d$/.test(m[1])?'hl':'pk'}|${bucket}|${m[2]}|${m[0].match(/\bd[23]\b/)?.[0]||''}`));
   assert.equal(relief.length,2292);
-  assert.equal(createHash('sha256').update(relief.join('\n')).digest('hex').slice(0,16),'37316248fa794c06',
+  assert.equal(createHash('sha256').update(relief.join('\n')).digest('hex').slice(0,16),'5bcde6801ff72b43',
     'relief moved; update this digest only for a deliberate change of the map');
 });
 
 test('only the ranges of Mordor carry its colours, and none keeps a snow cap',()=>{
-  const relief=[...html.matchAll(/<use href="#(pk|mp|hl)(\d)" transform="translate\(([\d.]+) ([\d.]+)\)[^>]*>/g)];
+  const relief=[...html.matchAll(/<use href="#([a-z]+)(\d?)" transform="translate\(([\d.]+) ([\d.]+)\)[^>]*>/g)].filter(m=>/\brg-/.test(m[0]));
   const mordor=relief.filter(m=>m[0].includes('rg-mordor'));
   assert.ok(mordor.length>400);
   for(const [tag,kind,,x,y] of relief){
-    if(tag.includes('rg-mordor'))assert.ok(inside([+x,+y],REGION)&&kind!=='pk',tag);
+    if(tag.includes('rg-mordor'))assert.ok(inside([+x,+y],REGION)&&/^(mp|hl|doom)$/.test(kind),tag);
     else assert.notEqual(kind,'mp',tag);
   }
   // Emyn Arnen rises in Ithilien, across the fence.

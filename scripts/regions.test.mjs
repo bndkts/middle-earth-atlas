@@ -29,6 +29,21 @@ test('every peak outside Mordor is drawn in the stone of its own range',()=>{
   assert.doesNotMatch(html,/href="#pk\w"|<g id="pk[0-3s]">/,'the shared alpine peaks are gone');
 });
 
+test('every hill wears the colour of the country or range it stands in',()=>{
+  const countries=new Set([...HILLS,...RANGES].map(r=>r.id));
+  for(const name of ['hillglyphs','fringe'])for(const h of uses(layer(name))){
+    if(h.region==='mordor')continue;
+    assert.ok(countries.has(h.region),h.tag);
+    assert.ok([...HILLS,...RANGES].some(r=>r.id===h.region&&inside([h.x,h.y],r.area)),h.tag);
+  }
+});
+
+test('a relief glyph outside every region is reported, not skipped',()=>{
+  const lost=html.replace(/(<g class="hillglyphs">.*?<use href="#hl\d" transform="translate\()[\d.]+ [\d.]+/,'$12300 300');
+  assert.notEqual(lost,html);
+  assert.throws(()=>refine(lost,readPlaces()),/Hill at 2300,300 belongs to no region/);
+});
+
 test('ranges differ in drawing and in colour',()=>{
   const ridge=id=>symbol(id)?.match(/class="pkl[^"]*" d="([^"]+)"/)?.[1];
   const ridges=[...new Set(RANGES.map(r=>r.art))].flatMap(art=>[0,1,2,3].map(n=>ridge(art+n))).concat(Object.values(SUMMITS).map(ridge));
@@ -41,7 +56,7 @@ test('ranges differ in drawing and in colour',()=>{
 });
 
 test('regional glyphs stay flat enough for the canvas renderer and use known styles',()=>{
-  const ids=new Set([...uses(layer('peaks')),...uses(layer('fringe')),...uses(layer('hills')+layer('wilds'))].map(u=>u.id).filter(id=>id!=='doom'&&id!=='erebor'));
+  const ids=new Set([...uses(layer('peaks')),...uses(layer('fringe')),...uses(layer('hillglyphs')+layer('wilds'))].map(u=>u.id).filter(id=>id!=='doom'&&id!=='erebor'));
   for(const {symbols} of GROUND)symbols.forEach(id=>ids.add(id));
   for(const id of ids){
     const body=symbol(id);

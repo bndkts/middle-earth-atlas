@@ -36,7 +36,9 @@ function random(seed){ // mulberry32
 }
 
 function restyle(html){
-  return html.replace(/<use href="#(pk|mp|hl)(\d)" transform="translate\(([\d.]+) ([\d.]+)\)([^"]*)"([^>]*)\/>/g,(tag,kind,n,x,y,rest,attrs)=>{
+  // Neighbours already carry the symbols of refine-regions.mjs: a wider REGION takes them over.
+  return html.replace(/<use href="#(pk|mp|mm|wm|gm|bm|hl|em)(\d)" transform="translate\(([\d.]+) ([\d.]+)\)([^"]*)"([^>]*)\/>/g,(tag,art,n,x,y,rest,attrs)=>{
+    const kind=art==='em'?'hl':art;
     if(!inMordor(kind,+x,+y)){
       if(kind==='mp'||attrs.includes('rg-mordor'))throw new Error(`Styled for Mordor but outside REGION at ${x},${y}: restore the relief in index.html from git, then run --write again`);
       return tag;

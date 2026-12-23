@@ -185,6 +185,7 @@ let vector = true; // the inline terrain is still in the document and painted
 // Without the tile module (a blocked or failed request) the atlas still has to
 // start: an inert engine leaves the inline SVG as the map.
 const noTiles = { live: false, failed: true, index(){}, start(){}, view(){}, settle(){}, resize(){}, suspend(){}, resume(){} };
+mapEl.classList.remove('boot'); // every detail is on the sheet before the tiles read it
 const tiles = (() => {
   try {
     const engine = window.ATLAS_TILES.create({

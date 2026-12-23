@@ -5,7 +5,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
-import {inside} from './refine-mordor.mjs';
+import {inside,REGION as MORDOR} from './refine-mordor.mjs';
 
 const LOW=.5,BUCKET=300; // peaks below this scale are foothills, quieter than the ridge
 const box=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
@@ -47,9 +47,9 @@ export const GROUND=[
   {symbols:['gd-grass0','gd-grass1'],area:[[1345,1425],[1378,1432],[1412,1470],[1470,1515],[1500,1552],[1440,1565],[1395,1575],[1360,1560],[1330,1535],[1350,1500]],count:17,gap:20,scale:[.8,1.15],tilt:4,seed:306},
   {symbols:['gd-grass2'],area:[[1205,1425],[1345,1425],[1420,1480],[1480,1550],[1400,1575],[1320,1535],[1250,1470]],count:5,gap:55,scale:[.9,1.3],tilt:5,seed:277},
   // Withered Heath
-  {symbols:['gd-claw0','gd-burnt0','gd-claw2','gd-burnt1','gd-claw1','gd-burnt0'],area:[[1562,498],[1600,478],[1640,450],[1692,466],[1705,540],[1655,562],[1632,536],[1560,545]],count:14,gap:21,scale:[.7,1.05],tilt:6,seed:299},
+  {symbols:['gd-scar0','gd-burnt0','gd-burnt1','gd-burnt0'],area:[[1562,498],[1600,478],[1640,450],[1692,466],[1705,540],[1655,562],[1632,536],[1560,545]],count:14,gap:21,scale:[.7,1.05],tilt:6,seed:299},
   // Forodwaith and the Northern Waste
-  {symbols:['gd-drift0','gd-drift1'],area:[[995,215],[1300,200],[1700,210],[1860,260],[1830,360],[1660,425],[1400,425],[1200,430],[1000,430]],count:19,gap:62,scale:[.9,1.5],tilt:3,seed:348},
+  {symbols:['gd-drift0','gd-drift1'],area:[[995,215],[1300,200],[1700,210],[1860,250],[1800,310],[1620,360],[1420,385],[1200,420],[1000,420]],count:19,gap:62,scale:[.9,1.5],tilt:3,seed:348},
   {symbols:['gd-wind0'],area:[[1000,195],[1500,185],[2050,195],[2150,330],[1850,430],[1250,430],[1000,440]],count:13,gap:95,scale:[.9,1.4],tilt:4,seed:56},
   // Brown Lands
   {symbols:['gd-stub0','gd-stub0','gd-stub1'],area:[[1425,1225],[1500,1205],[1600,1225],[1650,1290],[1625,1365],[1540,1395],[1490,1370],[1455,1320]],count:20,gap:24,scale:[.75,1.05],tilt:5,flip:true,seed:23},
@@ -68,10 +68,9 @@ export const GROUND=[
   // Feet of the Misty Mountains, west and east
   {symbols:['gd-scree0','gd-scree1'],area:[[1100,850],[1125,900],[1150,990],[1185,1080],[1200,1200],[1205,1330],[1180,1330],[1165,1200],[1140,1080],[1110,990],[1085,890]],count:14,gap:22,scale:[.8,1.15],tilt:5,seed:125},
   {symbols:['gd-scree0','gd-scree1'],area:[[1110,650],[1148,690],[1183,780],[1218,870],[1250,960],[1285,1040],[1296,1130],[1262,1130],[1240,1050],[1205,960],[1165,870],[1130,770],[1090,680]],count:9,gap:22,scale:[.8,1.15],tilt:5,seed:263},
-  // Shire, Bree-land and Gondor have their fields already
+  // Shire and Bree-land have their fields already
   {symbols:['gd-hedge0'],area:[[618,872],[640,850],[700,845],[770,858],[775,960],[740,992],[680,998],[638,982],[616,940]],count:4,gap:40,scale:[.6,.8],tilt:8,seed:1},
   {symbols:['gd-wall0'],area:[[800,852],[880,850],[880,872],[850,872],[815,905],[795,900]],count:2,gap:26,scale:[.6,.8],tilt:8,seed:3},
-  {symbols:['gd-wall0'],area:[[1200,1740],[1380,1715],[1500,1750],[1490,1800],[1330,1810],[1220,1790]],count:3,gap:50,scale:[.6,.8],tilt:8,seed:10},
 ];
 
 const FAMILIES='pk|mm|wm|gm|bm|hl|em',NAMES=Object.values(SUMMITS).join('|');
@@ -92,11 +91,11 @@ function restyle(line,layer){
     if(attrs.includes('rg-mordor'))return tag;
     const lod=(attrs.match(/class="([^"]*)"/)?.[1]||'').split(' ').filter(c=>c&&!c.startsWith('rg-'));
     const scale=+(rest.match(/scale\(([\d.]+)/)?.[1]??1);
-    const region=layer==='hillglyphs'&&find(HILLS,+x,+y)||find(RANGES,+x,+y);
-    if(!region){
-      if(layer!=='peaks')return tag;
-      throw new Error(`Peak at ${x},${y} belongs to no range: add it to RANGES`);
-    }
+    // Hills belong to a hill country first; the foothills around a peak belong to its range first.
+    const order=layer==='peaks'?[RANGES]:layer==='fringe'?[RANGES,HILLS]:[HILLS,RANGES];
+    const region=order.map(list=>find(list,+x,+y)).find(Boolean);
+    if(!region)throw new Error(`${layer==='peaks'?'Peak':'Hill'} at ${x},${y} belongs to no region: `
+      +(inside([+x,+y],MORDOR)?'run refine-mordor.mjs --write first':`add it to ${layer==='peaks'?'RANGES':'RANGES or HILLS'}`));
     const name=summit?SUMMITS[`${x} ${y}`]:null;
     if(summit&&!name)throw new Error(`Summit at ${x},${y} has no name in SUMMITS`);
     // Foothill bumps keep the shared hill drawings and take the colour of their range.
@@ -124,12 +123,13 @@ function feet(relief){
       const c=cells.get(key)||{gx,gy,x:0,y:0,s:0,n:0};
       c.x+=p.x*p.scale;c.y+=p.y*p.scale;c.s+=p.scale;c.n++;cells.set(key,c); // tall peaks pull the shade
     }
-    // A cell counts with its neighbours, so stray peaks beside the ridge leave no blots.
+    // A cell counts with its neighbours; a single peak beside a ridge leaves no blot.
+    const ridge=[...cells.values()].some(c=>c.n>1);
     const mass=c=>[-1,0,1].reduce((sum,i)=>sum+[-1,0,1].reduce((t,j)=>t+(cells.get(`${c.gx+i},${c.gy+j}`)?.s||0),0),0);
     const most=Math.max(...[...cells.values()].map(mass));
     return [...cells].sort(([a],[b])=>a<b?-1:1).map(([,c])=>{
       const weight=Math.min(1,(mass(c)/most-.1)/.5);
-      if(weight<=0)return '';
+      if(weight<=0||ridge&&c.n<2)return '';
       const size=c.s/c.n;
       return `<ellipse cx="${(c.x/c.s+8+11*size).toFixed(0)}" cy="${(c.y/c.s).toFixed(0)}" rx="${(18+16*weight).toFixed(0)}" ry="${(17+15*weight).toFixed(0)}" fill="url(#wash-foot-${id})"/>`;
     }).join('');

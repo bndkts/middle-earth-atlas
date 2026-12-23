@@ -105,13 +105,27 @@ test('tree silhouettes render above hill and mountain fills but below rivers and
 });
 
 test('regional watercolours have transparent edges and stay under the lakes',()=>{
-  const washes=[...html.matchAll(/<radialGradient id="(wash-[a-z]+)">(.*?)<\/radialGradient>/g)];
+  const washes=[...html.matchAll(/<radialGradient id="(wash-[a-z-]+)">(.*?)<\/radialGradient>/g)];
   assert.ok(washes.length>=7);
   for(const [,id,stops] of washes){
     assert.match(stops,/offset="1"[^>]+stop-opacity="0"/);
+    assert.match(stops,/<stop stop-color="[^"]+" stop-opacity="0?\.\d+"\/>/,id);
     const paint=html.indexOf('fill="url(#'+id+')"');
     assert.ok(paint>html.indexOf('<g class="tones" clip-path="url(#landclip)">') && paint<html.indexOf('<g class="lakes">'));
   }
+});
+
+test('every reference in the sheet finds its symbol, path or paint',()=>{
+  const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]),known=new Set(ids);
+  assert.equal(known.size,ids.length,'an id is used twice');
+  for(const [,href,url] of html.matchAll(/\shref="#([^"]+)"|url\(#([^)]+)\)/g))assert.ok(known.has(href||url),'missing #'+(href||url));
+});
+
+test('glyph parts never carry an effect of their own',()=>{
+  // `opacity` on thousands of parts slows the first paint in Chrome; fill-opacity and stroke-opacity do not.
+  const css=readFileSync(new URL('../src/map.css',import.meta.url),'utf8');
+  for(const [,rule,body] of css.matchAll(/(?:^|\})\s*(\.(?:pk|hl|gd-|tr-|ash-|trs|ms)[^{]*)\{([^}]*)\}/gm))
+    if(!rule.includes('wisp'))assert.doesNotMatch(body,/(?:^|;)opacity:/,rule); // the smoke is live artwork
 });
 
 test('each peak has a distinct ridge, shade and hatching for the canvas renderer',()=>{
