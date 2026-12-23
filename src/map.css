@@ -175,7 +175,7 @@
 .gd-wall{fill:#c0b394}
 .gd-joint{fill:none;stroke:#5c5039;stroke-width:calc(var(--zs,1) * .3px);stroke-linecap:round;stroke-opacity:.75}
 /* rivers, roads */
-/* Draw every bank first, then all connected water above it. */
+/* Every bank lies below the relief, all connected water above it. */
 .river-banks{--river-bank:var(--land)}
 .rv{fill:var(--river);stroke:var(--river-bank,none);stroke-width:1.7;paint-order:stroke;stroke-linejoin:round}
 .river-mouth{stroke:none}
@@ -244,8 +244,8 @@
 .trs{fill:var(--ink);fill-opacity:.13}
 .gc-grass,.gc-heath{opacity:.9}.gc-hummock{opacity:.8}
 .z-vlo .ground{display:none}
-/* Until app.js knows the zoom, the first paint leaves the scattered details out. */
-.boot .wilds,.boot .ashland{display:none}
+/* Until app.js starts the tiles, the first paint leaves out details and river banks. */
+.boot .wilds,.boot .ashland,.boot .banks{display:none}
 
 /* ground cover & easter eggs */
 /* Architectural vignettes: carved stone, fine masonry, and muted timber.

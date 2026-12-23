@@ -121,6 +121,12 @@ test('every reference in the sheet finds its symbol, path or paint',()=>{
   for(const [,href,url] of html.matchAll(/\shref="#([^"]+)"|url\(#([^)]+)\)/g))assert.ok(known.has(href||url),'missing #'+(href||url));
 });
 
+test('river banks lie below the relief without tying the sheet together',()=>{
+  const at=html.indexOf('<g id="river-channels">'),banks=html.indexOf('<use href="#river-channels" class="river-banks"/>'),water=html.indexOf('<use href="#river-channels"/>');
+  assert.ok(at>0&&html.lastIndexOf('<defs>',at)>html.lastIndexOf('</defs>',at),'the channels belong in defs');
+  assert.ok(at<banks&&banks<html.indexOf('<g class="hills">')&&water>html.indexOf('<g class="rivers">'));
+});
+
 test('glyph parts never carry an effect of their own',()=>{
   // `opacity` on thousands of parts slows the first paint in Chrome; fill-opacity and stroke-opacity do not.
   const css=readFileSync(new URL('../src/map.css',import.meta.url),'utf8');

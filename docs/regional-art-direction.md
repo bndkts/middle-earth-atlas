@@ -60,8 +60,10 @@ The colours and details are illustration, not claims about geology or climate.
 
 Glyph parts use `fill-opacity` or `stroke-opacity`, never `opacity`: Chrome gives
 every element with `opacity` a layer effect of its own, and thousands of them delay
-the first paint on a phone. A test guards this. The scattered details also stay out
-of the very first paint (`.boot`) until `src/app.js` starts the tile renderer.
+the first paint on a phone. A test guards this. The scattered details and the river
+banks also stay out of the very first paint (`.boot`) until `src/app.js` starts the
+tile renderer. Artwork that is used twice, such as the river channels, belongs in
+`<defs>`; otherwise the renderer cannot divide the relief between both uses.
 
 ## Regenerating
 
