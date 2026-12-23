@@ -11,9 +11,10 @@
 .hedges{fill:none;stroke:var(--forest-ink);stroke-width:1.2;opacity:.7;stroke-linecap:round;stroke-dasharray:1.8 1.2 .3 1.4}
 .fl{fill:none;stroke:var(--coast-halo);stroke-linejoin:round;stroke-linecap:round}
 .land{fill:var(--land);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
-.tone{stroke:none}
 .lake{fill:var(--sea);stroke:var(--ink);stroke-width:.8;stroke-opacity:.85}
 .lfl{fill:none;stroke:var(--coast-halo);stroke-width:.6}
+/* The inland sea of Mordor is bitter: no friendly blue. */
+.lake.bitter{fill:#87958a}.lfl.bitter{stroke:#4d5b52}
 .realm{fill:var(--rc);stroke:var(--rcs);stroke-width:1.2;stroke-dasharray:6 4;opacity:0;transition:opacity .3s}
 .tl-on.realms-on .realm.on{opacity:.17}
 .r-green{--rc:#4f8a3a;--rcs:#2e5a1f}.r-brown{--rc:#9a6b3a;--rcs:#5d3b18}.r-blue{--rc:#3a6ea5;--rcs:#1f3f66}.r-blue2{--rc:#5f86b0;--rcs:#1f3f66}
@@ -21,13 +22,10 @@
 .r-violet{--rc:#9d78c2;--rcs:#44306a}.r-rust{--rc:#b1552e;--rcs:#6b2c12}.r-sand{--rc:#c9a86a;--rcs:#7d6030}
 /* textures */
 .stp{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-linecap:round;opacity:.28}
-.dnl{fill:none;stroke:var(--ink);stroke-width:.6;stroke-linecap:round;opacity:.38}
-.icl{fill:none;stroke:var(--river-ink);stroke-width:.7;stroke-linecap:round;opacity:.42}
-.asl{fill:none;stroke:var(--ink);stroke-width:.7;stroke-linecap:round;opacity:.5}.asc{fill:var(--doom);opacity:.55}
 .scl{fill:none;stroke:var(--forest-ink);stroke-width:.6;stroke-linecap:round;opacity:.42}
 .z-lo .textures{opacity:.6}
 /* fields */
-.fwash-field{fill:var(--field);opacity:.22;stroke:none}
+.fwash-field{fill:var(--field);opacity:.22;stroke:none}.fwash-field.sere{opacity:.08}
 /* Inset parcels leave grassy lanes; muted crop washes replace the coarse grid. */
 .fcell{stroke:var(--ink-warm);stroke-width:.18;stroke-opacity:.25;fill-opacity:.2;stroke-linejoin:round}
 .field-meadow{fill:#819260}.field-grain{fill:#c8aa61}
@@ -36,52 +34,148 @@
 .z-lo .fcell,.z-lo .fhatch{display:none}
 /* marshes */
 .marshwash{fill:var(--marsh);opacity:.42;stroke:none}
-.msw{fill:none;stroke:var(--river);stroke-width:.6;opacity:.5;stroke-linecap:round}
-.msl{fill:none;stroke:var(--ink);stroke-width:.7;opacity:.6;stroke-linecap:round}
+.msw{fill:none;stroke:var(--river);stroke-width:calc(var(--zs,1) * .6px);stroke-opacity:.5;stroke-linecap:round}
+.msl{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .7px);stroke-opacity:.6;stroke-linecap:round}
 .z-lo .mreed{display:none}
 /* forests */
 .fwash{stroke:none;opacity:.74}
 .fwash.f-std{fill:var(--forest)}.fwash.f-dark{fill:#537247}.fwash.f-deep{fill:var(--forest-deep)}
 .fwash.f-gold{fill:var(--forest-gold)}.fwash.f-sparse{fill:var(--forest);fill-opacity:.5}
 .fcanopy{fill:none;stroke:var(--forest-ink);stroke-width:.7;stroke-linejoin:round;opacity:.7}
-.fcanopy2{fill:none;stroke:var(--land-hi);stroke-width:.6;stroke-linejoin:round;opacity:.6}
 .fshadow{fill:var(--ink);opacity:.12}
 .fwash2{fill:var(--forest-ink);opacity:.055}
 .z-hi .fcanopy{opacity:.35}
 .trt{stroke:var(--ink);stroke-width:.8;fill:none}
-.trc{fill:var(--tc,var(--tree));stroke:var(--ink);stroke-width:.3;stroke-linejoin:round;stroke-linecap:round}
+.trc{fill:var(--tc,var(--tree));stroke:var(--ink);stroke-width:calc(.1px + var(--zs,1) * .2px);stroke-linejoin:round;stroke-linecap:round}
 .trb{fill:var(--ink-warm)}
-.tr-shade{fill:var(--ink);opacity:.18}
-.tr-detail{fill:none;stroke:var(--ink);stroke-width:.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.tr-shade{fill:var(--ink);fill-opacity:.18}
+.tr-detail{fill:none;stroke:var(--ink);stroke-width:calc(.06px + var(--zs,1) * .14px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.6}
 .tr-birch{fill:var(--land-hi);stroke:var(--ink-warm);stroke-width:.18;stroke-linejoin:round}
 .z-vlo .tr-detail,.z-lo .tr-detail{display:none}
 .z-vlo .tr-shade,.z-vlo .trs{display:none}
 /* Regional silhouettes carry the distinction, not just a different green wash. */
 #woodland-fangorn .tr-detail,#woodland-old-forest .tr-detail{stroke-width:.3;opacity:.8}
 #woodland-lorien .tr-birch{fill:#eee0b5}
-/* hills & mountains */
-.hlground{fill:var(--land)}
-.hlshade{fill:var(--ink-warm);opacity:.12}
-.hll{fill:none;stroke:var(--ink);stroke-width:.45;stroke-linecap:round;stroke-linejoin:round}
-.hlh{fill:none;stroke:var(--ink-warm);stroke-width:.23;opacity:.55;stroke-linecap:round}
+/* hills & mountains
+   Contours thin out as the map comes closer. Glyph parts live inside <use>, where
+   `.z-hi .pkl` never matches: only inherited variables such as --zs get through. */
+/* Glyph parts take fill-opacity or stroke-opacity, never opacity: thousands of parts with
+   an effect of their own delay the first paint in Chrome by most of a second on a phone. */
+.hlground{fill:var(--hill,var(--land))}
+.hlshade{fill:var(--ink-warm);fill-opacity:var(--hill-shade,.12)}
+.hll{fill:none;stroke:var(--hill-ink,var(--ink));stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-linejoin:round}
+.hlh{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .23px);stroke-opacity:.55;stroke-linecap:round}
 .menv{fill:var(--peak-shade);opacity:.08;stroke:none}
 .z-mid .menv{opacity:.05}.z-hi .menv{display:none}
-.pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);opacity:.65}
-.pkl{fill:none;stroke:var(--ink);stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}
-.pkh{fill:none;stroke:var(--ink);stroke-width:.34;opacity:.78;stroke-linecap:round}
-.pkk{fill:none;stroke:var(--ink);stroke-width:.5;opacity:.55;stroke-linecap:round}
+.pkf{fill:var(--peak)}.pks{fill:var(--peak-shade);fill-opacity:var(--peak-depth,.65)}
+.pkb{fill:var(--peak-shade);fill-opacity:.34}
+/* Regional relief: set on each <use>, whose variables its artwork inherits. */
+.rg-mordor{--peak:#897a70;--peak-shade:#2e2423;--peak-depth:.85;--hill:#a08f83;--hill-shade:.34}
+.rg-mordor.rg-low{--peak:#a08f83;--peak-shade:#5b4c47;--peak-depth:.7}
+/* Inside the fence the ground is dark: low relief sinks into it. */
+.rg-mordor.rg-ash{--hill:#7d6e65}.rg-mordor.rg-low.rg-ash{--peak:#7d6d63;--peak-shade:#443734}
+/* Every range has its own stone; foothills step back so the main ridge leads. */
+.rg-misty{--peak:#b3b8b7;--peak-shade:#3b4147;--peak-depth:.86;--hill:#dcd6c1;--hill-ink:#7d705c}
+.rg-angmar{--peak:#a09d9b;--peak-shade:#312e34;--peak-depth:.86;--snow:#d2d0cb;--hill:#c3bcae;--hill-ink:#6b6158}
+.rg-misty.d2{--peak:#c4c8c4;--peak-shade:#505960;--peak-depth:.8}
+.rg-misty.d3{--peak:#cdcfc7;--peak-shade:#677177;--peak-depth:.7;--peak-ink:#5f5244}
+.rg-angmar.d3{--peak:#aba8a5;--peak-shade:#4a484f;--peak-depth:.76}
+.rg-misty.rg-low{--peak:#d6d3c8;--peak-shade:#8a8c8b;--peak-depth:.55;--peak-ink:#8a7d6a}
+.rg-angmar.rg-low{--peak:#c0bab0;--peak-shade:#77747a;--peak-depth:.6;--peak-ink:#76695f}
+.pkl.great{stroke-width:calc(var(--zs,1) * .4px)}
+.pkh.great{stroke-width:calc(var(--zs,1) * .17px)}
+.pkk.great{stroke-width:calc(var(--zs,1) * .2px)}
+.pkl.tall{stroke-width:calc(var(--zs,1) * .62px)}
+.pkh.tall{stroke-width:calc(var(--zs,1) * .25px)}
+.pkk.tall{stroke-width:calc(var(--zs,1) * .32px)}
+.pkmist{fill:#e2ded2;fill-opacity:.8}
+.pkred{fill:#8c4835;fill-opacity:.48}
+.z-lo .rg-misty,.z-lo .rg-angmar{--ridge:.85px;--hatch:.36px}
+.rg-white{--peak:#ddd4c1;--peak-shade:#5c7590;--peak-depth:.58;--snow:#fefdf9;--peak-ink:#43382f;--ridge:.95px;--hatch:.3px;--hill:#e2dac5;--hill-shade:.15}
+.rg-white.rg-low{--peak:#e4dcca;--peak-shade:#75879a;--peak-depth:.5;--snow:#f9f6ee;--peak-ink:#7a6c5b}
+.rg-grey{--peak:#b3b1a7;--peak-shade:#4a4944;--peak-depth:.72;--peak-ink:#4a4036;--snow:#e6e3d8;--hill:#c2bfae;--hill-shade:.24;--hill-ink:#6d675a;--ink-warm:#56524a}
+.rg-grey.rg-low{--peak:#b9b7ab;--peak-shade:#615f57;--peak-ink:#746d60;--peak-depth:.46}
+.rg-iron{--peak:#b47a56;--peak-shade:#572a1b;--peak-depth:.78;--snow:#cb9570;--hill:#c69873;--hill-shade:.3;--hill-ink:#7a4c35;--ink-warm:#6b3a26}
+.rg-iron.rg-low{--peak:#bd8963;--peak-shade:#763c27;--peak-ink:#70422c;--peak-depth:.62}
+.rg-duir{--peak:#93a48c;--peak-shade:#22331f;--peak-depth:.8;--peak-ink:#1f2a1d;--snow:#b9c6b0;--hill:#51664f;--hill-shade:.4;--hill-ink:#263322;--ink-warm:#1d281b}
+.rg-duir.rg-low{--peak:#768a70;--peak-shade:#273a26;--peak-ink:#2a3727;--peak-depth:.66}
+.rg-blue{--peak:#b4c2ca;--peak-shade:#566d7e;--peak-depth:.62;--peak-ink:#4a4642;--hill:#d3d8c8;--hill-ink:#6b6a5a;--hill-shade:.14}
+.rg-blue.rg-low{--peak:#c5cecd;--peak-shade:#6d8390;--peak-depth:.5;--peak-ink:#7b7e7d;--snow:#d6dbd7}
+.rg-lonely{--peak:#c3c1b8;--peak-shade:#454b50;--peak-depth:.78}
+/* hill countries */
+.rg-shire{--hill:#bfcc8c;--hill-shade:.3;--hill-ink:#66693d;--ink-warm:#7d8a45}
+.rg-downs{--hill:#d5dab0;--hill-shade:.3;--hill-ink:#7a7a50;--ink-warm:#97995f}
+.rg-moor{--hill:#c4b69f;--hill-shade:.4;--hill-ink:#65534b;--ink-warm:#7a5966}
+.rg-dun{--hill:#d2c593;--hill-shade:.28;--hill-ink:#74663f;--ink-warm:#8a7440}
+.rg-green{--hill:#c5d097;--hill-shade:.3;--hill-ink:#676b3e;--ink-warm:#7f8a4a}
+.rg-wold{--hill:#d3d096;--hill-shade:.26;--hill-ink:#76703f;--ink-warm:#8a8546}
+.rg-brown{--hill:#bf9f73;--hill-shade:.32;--hill-ink:#6f5538;--ink-warm:#7a5a38}
+.rg-steppe{--hill:#e0cd9a;--hill-shade:.26;--hill-ink:#82693d;--ink-warm:#977a45}
+.rg-muil{--hill:#cfc3aa;--hill-shade:.5;--hill-ink:#4e4136;--ink-warm:#67584a}
+.pkl{fill:none;stroke:var(--peak-ink,var(--ink));stroke-width:calc(var(--zs,1) * var(--ridge,.9px));stroke-linejoin:round;stroke-linecap:round}
+.pkh{fill:none;stroke:var(--peak-ink,var(--ink));stroke-width:calc(var(--zs,1) * var(--hatch,.34px));stroke-opacity:.78;stroke-linecap:round}
+.pkk{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .5px);stroke-opacity:.55;stroke-linecap:round}
 .pksnow{fill:var(--snow);stroke:none}
 .doomf{fill:var(--doom)}.lava{fill:#d8471f}
-.doom-contour{fill:none;stroke:var(--ink);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
-.doom-ridge{fill:none;stroke:var(--ink);stroke-width:.28;opacity:.5;stroke-linecap:round}
-.doom-crater{fill:#392c28;stroke:var(--ink);stroke-width:.4}
-.doom-ember{fill:#b84c2b}
-.doom-lava{fill:none;stroke:#c85b32;stroke-width:.4;stroke-linecap:round;stroke-linejoin:round}
+.doom-lit{fill:#8d7566}.doom-shade{fill:#2a1f1e;fill-opacity:.82}
+.doom-contour{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .6px);stroke-linejoin:round;stroke-linecap:round}
+.doom-ridge{fill:none;stroke:#241a18;stroke-width:calc(var(--zs,1) * .32px);stroke-opacity:.6;stroke-linecap:round}
+.doom-crater{fill:#2c1d1a;stroke:var(--ink);stroke-width:.35;stroke-linejoin:round}
+.doom-ember{fill:#e0672b}
+.doom-lava{fill:none;stroke:#cf5427;stroke-width:calc(.2px + var(--zs,1) * .42px);stroke-linecap:round;stroke-linejoin:round}
+.doom-heat{fill:none;stroke:#f3b35c;stroke-width:calc(.08px + var(--zs,1) * .22px);stroke-linecap:round;stroke-linejoin:round}
+/* ash ground of Gorgoroth */
+.ash-crack{fill:none;stroke:#2b201e;stroke-width:calc(var(--zs,1) * .55px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.72}
+.ash-wide{stroke-width:calc(var(--zs,1) * 1.05px)}
+.ash-lip{fill:none;stroke:#c9b8a4;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.45}
+.ash-glow{fill:none;stroke:#db6a30;stroke-width:calc(var(--zs,1) * .5px);stroke-linecap:round;stroke-linejoin:round}
+.ash-rim{fill:#8a7a70;stroke:#2b201e;stroke-width:calc(var(--zs,1) * .35px);fill-opacity:.8;stroke-opacity:.8}
+.ash-pit{fill:#352827;fill-opacity:.85}
+.ash-slag{fill:#82736a;stroke:#2b201e;stroke-width:calc(var(--zs,1) * .35px);stroke-linejoin:round}
+.ash-dark{fill:#33272a;fill-opacity:.7}
+.ash-drift{fill:none;stroke:#342826;stroke-width:calc(var(--zs,1) * .5px);stroke-linecap:round;stroke-opacity:.42}
 .smoke-plume{fill:var(--ink);opacity:.13}
 .smoke-faint{opacity:.07}
 .smoke{fill:none;stroke:var(--ink);stroke-width:.35;opacity:.2;stroke-linecap:round}
+/* ground details of the open countries (symbols gd-*, scattered by refine-regions.mjs) */
+.gd-straw{fill:#c79c45;fill-opacity:.5}
+.gd-blade{fill:none;stroke:#77602c;stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-opacity:.8}
+.gd-sheen{fill:none;stroke:#f8e8b8;stroke-width:calc(var(--zs,1) * 1.1px);stroke-linecap:round;stroke-opacity:.75}
+.gd-bend{fill:none;stroke:#8a6d33;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-opacity:.55}
+.gd-char{fill:#40332c;fill-opacity:.8}
+.gd-scorch{fill:#5a4334;fill-opacity:.2}
+.gd-fissure{fill:none;stroke:#40332c;stroke-width:calc(var(--zs,1) * .55px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.72}
+.gd-lip{fill:none;stroke:#e6d9bd;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-opacity:.6}
+.gd-snow{fill:#f6f4ec;fill-opacity:.9}
+.gd-lee{fill:#8799a0;fill-opacity:.42}
+.gd-frost{fill:none;stroke:#6b7a80;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.6}
+.gd-stalk{fill:none;stroke:#6b4f30;stroke-width:calc(var(--zs,1) * .5px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.78}
+.gd-furrow{fill:none;stroke:#6b4a2c;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-opacity:.5}
+.gd-bare{fill:#8d6238;fill-opacity:.16}
+.gd-stone{fill:#b9ad9a}
+.gd-stone-dark{fill:#5b5047;fill-opacity:.7}
+.gd-turf{fill:#b3ab85}
+.gd-shade{fill:#5b5138;fill-opacity:.38}
+.gd-edge{fill:none;stroke:#4a3e34;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.8}
+.gd-ripple{fill:none;stroke:#9c6237;stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-opacity:.5}
+.gd-slab{fill:#cfa27a}
+.gd-slab-dark{fill:#82492e;fill-opacity:.55}
+.gd-strata{fill:none;stroke:#6b4129;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.75}
+.gd-plume{fill:#faf0d0;stroke:#a5854c;stroke-width:calc(var(--zs,1) * .25px);stroke-linejoin:round}
+.gd-root{fill:#a98246;fill-opacity:.28}
+.gd-stem{fill:none;stroke:#77592c;stroke-width:calc(var(--zs,1) * .45px);stroke-linecap:round;stroke-opacity:.8}
+.gd-heather{fill:#947673;fill-opacity:.72}
+.gd-heath-dark{fill:#4f3d3f;fill-opacity:.36}
+.gd-sprig{fill:none;stroke:#574340;stroke-width:calc(var(--zs,1) * .4px);stroke-linecap:round;stroke-opacity:.7}
+.gd-scree{fill:#c9c8c0;stroke:#4f5150;stroke-width:calc(var(--zs,1) * .3px);stroke-linejoin:round}
+.gd-scree-dark{fill:#535c62;fill-opacity:.65}
+.gd-grit{fill:none;stroke:#4d5760;stroke-width:calc(var(--zs,1) * .7px);stroke-linecap:round;stroke-opacity:.6}
+.gd-hedge{fill:#7f9156;fill-opacity:.85}
+.gd-hedge-line{fill:none;stroke:#47542f;stroke-width:calc(var(--zs,1) * .35px);stroke-linecap:round;stroke-opacity:.75}
+.gd-wall{fill:#c0b394}
+.gd-joint{fill:none;stroke:#5c5039;stroke-width:calc(var(--zs,1) * .3px);stroke-linecap:round;stroke-opacity:.75}
 /* rivers, roads */
-/* Draw every bank first, then all connected water above it. */
+/* Every bank lies below the relief, all connected water above it. */
 .river-banks{--river-bank:var(--land)}
 .rv{fill:var(--river);stroke:var(--river-bank,none);stroke-width:1.7;paint-order:stroke;stroke-linejoin:round}
 .river-mouth{stroke:none}
@@ -90,7 +184,7 @@
 .road-old{stroke-width:1.4;stroke-dasharray:3.5 3}
 .road-path{stroke-width:1;stroke-dasharray:1.5 2.5}
 .z-hi .road-main{stroke-width:1;stroke-dasharray:4 2}
-.road-dark{stroke-width:1.2;stroke-dasharray:4 2;stroke:var(--ink)}
+.road-dark,.z-hi .road-dark{stroke:#d9c7ac;stroke-width:1.1;stroke-dasharray:4 2;opacity:.85} /* pale dust on the black ground */
 .roads-off .roads{display:none}
 .twf{fill:var(--land-hi)}.twl{fill:none;stroke:var(--ink);stroke-width:.7}
 .shp{fill:var(--land-hi)}.shl{fill:none;stroke:var(--ink);stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}.shs{fill:var(--paper);stroke:var(--ink);stroke-width:.7}
@@ -100,13 +194,13 @@
 .lblpath{fill:none;stroke:none}
 .ml{font-family:'Cinzel',Georgia,serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:.17em;stroke-linejoin:round;pointer-events:none;letter-spacing:.22em;transition:opacity .25s}
 .ml-reg{font-weight:600;opacity:.68;letter-spacing:.23em;stroke-width:.10em}
-.ml-sub{font-weight:600;opacity:.84}
+.ml-sub{font-weight:600;opacity:.84}.ml-sub.ash{fill:#23170f;opacity:1}
 .ml-forest{font-weight:600;fill:var(--forest-ink);opacity:.85}
 .ml-mtn{font-weight:600;fill:var(--ink);opacity:.86;letter-spacing:.25em}
 .ml-water,.ml-sea,.ml-seasub{font-family:'IM Fell English',Georgia,serif;font-style:italic;fill:var(--river-ink);letter-spacing:.12em;stroke:var(--land);font-weight:400}
 .ml-sea,.ml-seasub{stroke:var(--sea)}
 .ml-sea{opacity:.6;letter-spacing:.4em}.ml-seasub{opacity:.5}
-.ml-water{opacity:.85}
+.ml-water{opacity:.85}.ml-water.bitter{fill:#22332f;opacity:1}
 .ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}
 .ml-cap{font-family:'IM Fell English',Georgia,serif;font-style:italic;font-weight:400;fill:var(--ink);opacity:.62;letter-spacing:.3em;stroke:none}
 .ml.hid{opacity:0;pointer-events:none!important}
@@ -133,24 +227,25 @@
 .z-lo .waves{opacity:.94}
 .z-lo .wvl{stroke-width:1.5}
 .z-hi .waves{opacity:.35}
-.z-hi .pkl,.z-hi .trt,.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
-.z-hi .hll{stroke-width:calc(var(--zs,1) * .5px)}
+.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
 
 /* ---------- zoom LOD ----------
    Glyphs are tagged d2/d3 by their rendered size; below ~2 CSS px they are dropped,
    and glyph sub-detail (hatching, skirts, hachures) goes with them. */
 .z-vlo .d2,.z-vlo .d3{display:none}
+.z-vlo .peaks .rg-mordor:not(.rg-low){display:inline} /* the black fence stays closed on a phone */
+.z-vlo .peaks .d2:not(.rg-low){display:inline} /* and no other range breaks up into bare shade */
 .z-vlo .pkh,.z-vlo .pkk,.z-vlo .hlh,.z-vlo .mwater,.z-vlo .mreed,.z-vlo .fcell,.z-vlo .fhatch{display:none}
 .z-lo .pkk{display:none}
-.z-lo .pkl{stroke-width:1.15}
-.z-lo .pkh{stroke-width:.53}
-.z-vlo .menv{opacity:.13}
+.z-lo .mountains{--ridge:1.15px;--hatch:.53px}
+.z-vlo .menv{opacity:.06}
 
 /* copses, ground cover, tree shadows */
-.trs{fill:var(--ink);opacity:.13}
-.cw{opacity:.55}
+.trs{fill:var(--ink);fill-opacity:.13}
 .gc-grass,.gc-heath{opacity:.9}.gc-hummock{opacity:.8}
 .z-vlo .ground{display:none}
+/* Until app.js starts the tiles, the first paint leaves out details and river banks. */
+.boot .wilds,.boot .ashland,.boot .banks{display:none}
 
 /* ground cover & easter eggs */
 /* Architectural vignettes: carved stone, fine masonry, and muted timber.
@@ -158,6 +253,7 @@
 .ar-stone{fill:var(--land-hi);stroke:var(--ink);stroke-width:.45;stroke-linejoin:round}
 .ar-rock{fill:#c9bd9f;stroke:var(--ink-warm);stroke-width:.35;stroke-linejoin:round}
 .ar-dark .ar-stone{fill:#514942}
+#gate .ar-stone{fill:#2f2826;stroke:#d8cbb4;stroke-width:.7} /* stands before black mountains */
 .ar-shade{fill:var(--ink);opacity:.24}
 .ar-line,.ar-fine{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
 .ar-line{stroke-width:.4}
@@ -180,10 +276,10 @@
 .cr-web{fill:none;stroke:var(--ink-warm);stroke-width:.25;opacity:.28}
 .cr-cloth{fill:#824630;stroke:var(--ink);stroke-width:.5;stroke-linejoin:round}
 .cr-leaf{fill:var(--forest-dark);stroke:var(--ink);stroke-width:.4}
-.grl{fill:none;stroke:var(--ink-warm);stroke-width:.95;stroke-linecap:round;opacity:.72}
+.grl{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .95px);stroke-linecap:round;opacity:.72}
 .htd{fill:var(--ink-warm);opacity:.55}
-.hml{fill:var(--land-hi);stroke:var(--ink);stroke-width:.75;opacity:.65;stroke-linecap:round}
-.hmh{fill:none;stroke:var(--ink);stroke-width:.4;opacity:.4;stroke-linecap:round}
+.hml{fill:var(--land-hi);stroke:var(--ink);stroke-width:calc(var(--zs,1) * .75px);opacity:.65;stroke-linecap:round}
+.hmh{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .4px);opacity:.4;stroke-linecap:round}
 .drgb{fill:none;stroke:#a8462a;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round}
 .drgw{fill:#7a2a14;stroke:var(--ink);stroke-width:.8;stroke-linejoin:round;opacity:.9}
 .drgh{fill:#a8462a;stroke:var(--ink);stroke-width:.8;stroke-linejoin:round}

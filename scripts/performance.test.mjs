@@ -134,7 +134,7 @@ function applyHarness(vector) {
   Object.assign(h.context, {
     V: { s: 4, tx: 20, ty: -30 }, viewport: { width: 390, height: 844 }, world: h.element(), mkLayer: h.element(),
     mapEl: h.element(), gesturing: true, gestureScale: 2, vector, tiles, flight: null,
-    lastLodS: 2, lastLodRun: 0, lodTimer: null,
+    lastLodS: 2, lastLodRun: 0, lodTimer: null, routeS: 4, setRouteScale(s) { h.context.routeS = s; },
     placeMarkers: () => calls.push('markers'), lodPass: () => calls.push('collisions'),
     svgLabelLOD: () => calls.push('labels'), applyBase: () => calls.push('base'),
     applyZoom: () => calls.push('zoom'), updateScale() {},
@@ -437,4 +437,32 @@ test('map emphasis animations settle instead of repainting indefinitely', () => 
     assert.ok(!rule.includes('infinite'), selector);
   }
   assert.ok(!source.includes('setInterval('), 'idle view persistence must not poll storage');
+});
+
+test('routes grow gently with the zoom and always stay wider than a road', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const { h } = applyHarness(false);
+  let px = 1 / 4;
+  h.context.dyn = { style: { setProperty(name, value) { assert.equal(name, '--route-px'); px = +value; } } };
+  h.context.landmarks = new Map(); h.context.LBL = []; h.context.landmarkScale = () => 1;
+  delete h.context.setRouteScale; delete h.context.svgLabelLOD;
+  h.run(source.slice(source.indexOf('function setRouteScale('), source.indexOf('function svgLabelLOD(')));
+  h.context.svgLabelLOD = () => h.run('setRouteScale(V.s)');
+  const steps = [4]; while (steps.at(-1) > 0.5) steps.push(steps.at(-1) * 0.93);
+  for (const s of [...steps, ...steps.slice().reverse()]) {
+    h.run(`V.s = ${s}; apply()`);
+    const width = (3 * px + 0.9) * s;
+    assert.ok(width > 2.3 && width < 3 * 1.52 + 0.9 * s, `${width.toFixed(2)} px at ${s.toFixed(2)}`);
+    if (s > 0.8) assert.ok(width > 1.65 * s * (s > 2.2 ? 0.61 : 1), `thinner than a main road at ${s.toFixed(2)}`);
+  }
+  // At rest the label pass sets the exact value.
+  h.context.gesturing = false; h.context.tlOn = false; h.context.V.s = 4;
+  h.run(section('function svgLabelLOD(', '// ---------- scale bar ----------')); h.run('svgLabelLOD()'); assert.equal(px, 0.25);
+  // non-scaling-stroke ignores the CSS transform on #world and let lines grow with the zoom.
+  assert.doesNotMatch(css, /non-scaling-stroke/);
+  for (const [name, width] of [['jr', '3px * var(--route-px) + .9px'], ['jr-glow', '6px * var(--route-px) + 1.1px'], ['jr-prog', '4px * var(--route-px) + .9px'], ['dirline', '2.5px * var(--route-px)']]) {
+    assert.ok(css.split('\n').some(line => line.startsWith('.' + name + '{') && line.includes('stroke-width:calc(' + width + ')')), name);
+  }
+  assert.match(css, /\.jr\{[^}]*stroke-dasharray:calc\(/);
+  assert.match(css, /\.jr-pt,\.dirend\{[^}]*transform:scale\(var\(--route-px\)\)/);
 });

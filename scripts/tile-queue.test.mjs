@@ -11,7 +11,7 @@ const MAPW = 2600, MAPH = 2300;
 
 function world() {
   let clock = 1000, id = 0, failNext = 0;
-  const frames = new Map(), timers = new Map(), canvases = [];
+  const frames = new Map(), timers = new Map(), canvases = [], colours = {};
   const ctx2d = new Proxy({}, { get: () => () => {} });
   function node(tag, attrs = {}, children = []) {
     const classes = String(attrs.class || '').split(/\s+/).filter(Boolean);
@@ -58,7 +58,7 @@ function world() {
     document, Image, Blob: class { constructor(parts) { this.size = parts.join('').length; } },
     URL: { createObjectURL: () => 'blob:test/' + (++id), revokeObjectURL() {} },
     XMLSerializer: class { serializeToString(el) { return `<${el.tagName}${el.attributes.map(a => ` ${a.name}="${a.value}"`).join('')}></${el.tagName}>`; } },
-    getComputedStyle: () => ({ getPropertyValue: () => '', opacity: '1' }),
+    getComputedStyle: () => ({ getPropertyValue: name => colours[name] || '', opacity: '1' }),
     performance: { now: () => clock }, devicePixelRatio: 2,
     requestAnimationFrame: fn => { frames.set(++id, fn); return id; }, cancelAnimationFrame: key => frames.delete(key),
     setTimeout: (fn, delay = 0) => { timers.set(++id, { at: clock + delay, fn }); return id; }, clearTimeout: key => timers.delete(key),
@@ -78,7 +78,7 @@ function world() {
     }
   };
   return {
-    engine, svg, root, run, timers, frames,
+    engine, svg, root, run, timers, frames, document, colours,
     get lives() { return lives; },
     failNextTile(n = 1) { failNext = n; },
     view: (s, tx = -400, ty = -500) => engine.view({ s, tx, ty, width: 1280, height: 800 }),
@@ -109,6 +109,19 @@ test('the engine fills the view, goes live once and follows a zoom', () => {
   assert.equal(s.hold.length, 0, 'the previous level is released once the new one covers the view');
   assert.equal(w.shownLayers(), 1);
   assert.equal(w.lives, 1);
+});
+
+test('tiles wait for the page colours instead of drawing a black map', () => {
+  const w = world();
+  assert.equal(w.engine.index(w.svg), true);
+  w.view(0.9);
+  w.document.readyState = 'interactive'; // stylesheets still pending, as WebKit allows
+  w.engine.start(); w.run(1500);
+  assert.equal(w.engine.stats().segs, null, 'nothing is built without colours');
+  assert.equal(w.engine.live, false); assert.equal(w.engine.failed, false);
+  w.document.readyState = 'complete'; w.colours['--land'] = '#f2e3bf';
+  w.engine.start(); w.run(1500); // pageshow
+  assert.equal(w.engine.live, true);
 });
 
 test('a tile whose canvas fails once is drawn again while the view rests', () => {

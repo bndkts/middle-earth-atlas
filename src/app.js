@@ -185,6 +185,7 @@ let vector = true; // the inline terrain is still in the document and painted
 // Without the tile module (a blocked or failed request) the atlas still has to
 // start: an inert engine leaves the inline SVG as the map.
 const noTiles = { live: false, failed: true, index(){}, start(){}, view(){}, settle(){}, resize(){}, suspend(){}, resume(){} };
+mapEl.classList.remove('boot'); // every detail is on the sheet before the tiles read it
 const tiles = (() => {
   try {
     const engine = window.ATLAS_TILES.create({
@@ -247,7 +248,7 @@ function endGesture(delay){
   }, Math.max(0, delay ?? 40));
 }
 
-let lodTimer = null, lastLodS = 0, lastLodRun = 0, zoomClass = '', zoomVlo = false;
+let lodTimer = null, lastLodS = 0, lastLodRun = 0, zoomClass = '', zoomVlo = false, routeS = 1;
 const worldBase = $('#worldBase'), worldLab = $('#worldLab');
 // Spatial buckets: off-screen groups are display:none'd so paint cost tracks the
 // viewport, not the size of the map.
@@ -308,6 +309,8 @@ function apply(){
   const s = V.s;
   const t = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
   world.style.transform = t; worldLab.style.transform = t;
+  // Steps keep a route near its width while the scale runs; svgLabelLOD settles it.
+  if (Math.abs(Math.log(s / routeS)) > 0.4) setRouteScale(s);
   // Freeze marker membership and layout; one parent transform follows a pinch.
   mkLayer.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0)` +
     (gesturing ? ` scale(${s / gestureScale})` : '');
@@ -574,8 +577,11 @@ function measureLabels(){
   if (wasOff) mapEl.classList.add('tlabels-off');
   LBL_MEASURED = true;
 }
+// Routes keep their width on screen: one screen pixel, in map units.
+function setRouteScale(s){ routeS = s; dyn.style.setProperty('--route-px', (1 / s).toFixed(4)); }
 function svgLabelLOD(){
   if (gesturing) return;
+  setRouteScale(V.s);
   const scale = landmarkScale(V.s).toFixed(3);
   for (const el of landmarks.values()) el.firstElementChild.setAttribute('transform', 'scale(' + scale + ')');
   const s = V.s, y = tlOn ? tlYear : 3019;
@@ -1228,7 +1234,7 @@ function drawJourneys(){
   JOURNEYS.forEach(j => {
     if (!LAYERS.journeys[j.id]) return;
     const d = routePath(j.legs);
-    html += `<path class="jr-glow" d="${d}"/><path class="jr" d="${d}" style="stroke:${j.color}"/>` + j.legs.map(l => `<circle class="jr-pt" cx="${l.x}" cy="${l.y}" r="2.2" style="stroke:${j.color}"/>`).join('');
+    html += `<path class="jr-glow" d="${d}"/><path class="jr" d="${d}" style="stroke:${j.color}"/>` + j.legs.map(l => `<circle class="jr-pt" cx="${l.x}" cy="${l.y}" r="4" style="stroke:${j.color}"/>`).join('');
   });
   $('#jlayer') && $('#jlayer').remove();
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'jlayer'; g.innerHTML = html; dyn.prepend(g);
@@ -1290,7 +1296,7 @@ function drawDir(){
   $('#dlayer') && $('#dlayer').remove();
   if (!dirA || !dirB) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'dlayer';
-  g.innerHTML = `<line class="dirline" x1="${dirA.x}" y1="${dirA.y}" x2="${dirB.x}" y2="${dirB.y}"/><circle class="dirend" cx="${dirA.x}" cy="${dirA.y}" r="3"/><rect class="dirend" x="${dirB.x-3}" y="${dirB.y-3}" width="6" height="6"/>`;
+  g.innerHTML = `<line class="dirline" x1="${dirA.x}" y1="${dirA.y}" x2="${dirB.x}" y2="${dirB.y}"/><circle class="dirend" cx="${dirA.x}" cy="${dirA.y}" r="5"/><rect class="dirend" x="${dirB.x-5}" y="${dirB.y-5}" width="10" height="10"/>`;
   dyn.appendChild(g);
   // fit both
   const cx = (dirA.x + dirB.x) / 2, cy = (dirA.y + dirB.y) / 2; const span = Math.max(Math.abs(dirA.x - dirB.x), Math.abs(dirA.y - dirB.y)) + 200;
