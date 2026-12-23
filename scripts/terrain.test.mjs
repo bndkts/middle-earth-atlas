@@ -130,7 +130,7 @@ test('river banks lie below the relief without tying the sheet together',()=>{
 test('glyph parts never carry an effect of their own',()=>{
   // `opacity` on thousands of parts slows the first paint in Chrome; fill-opacity and stroke-opacity do not.
   const css=readFileSync(new URL('../src/map.css',import.meta.url),'utf8');
-  for(const [,rule,body] of css.matchAll(/(?:^|\})\s*(\.(?:pk|hl|gd-|tr-|ash-|trs|ms)[^{]*)\{([^}]*)\}/gm))
+  for(const [,rule,body] of css.matchAll(/(?<=^|\})\s*(\.(?:pk|hl|gd-|tr-|ash-|trs|ms)[^{}]*)\{([^}]*)\}/gm))
     if(!rule.includes('wisp'))assert.doesNotMatch(body,/(?:^|;)opacity:/,rule); // the smoke is live artwork
 });
 

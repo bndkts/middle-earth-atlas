@@ -151,7 +151,7 @@ function obstacles(html,relief,places){
     if(!grid.has(key))grid.set(key,[]);
     grid.get(key).push(s);
   }
-  const boxes=[...html.matchAll(/<text class="ml ml-(?:sub|mtn|reg)"([^>]*)>([^<]+)</g)].flatMap(([,a,text])=>{
+  const boxes=[...html.matchAll(/<text class="ml ml-(?:sub|mtn|reg)[^"]*"([^>]*)>([^<]+)</g)].flatMap(([,a,text])=>{
     const at=k=>+(a.match(new RegExp(`\\b${k}="(-?[\\d.]+)"`))?.[1]??NaN),x=at('x'),y=at('y'),size=at('font-size');
     if(!(size>0)||Number.isNaN(x)||a.includes('rotate'))return [];
     const half=text.length*size*.46;
