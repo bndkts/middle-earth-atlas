@@ -283,34 +283,36 @@
 .ar-turf{fill:var(--forest-dark);stroke:var(--ink-warm);stroke-width:.35}
 .ar-door{fill:#557343;stroke:var(--ink);stroke-width:.4}
 /* Works of Gondor and Mordor. The kings and the Black Gate are live artwork without --zs:
-   --nib keeps their contours as fine as the rocks around them near by and firmer far off. */
-.z-mid .decor{--nib:1.7}.z-lo .decor{--nib:2.3}
-.ag-rock{fill:#c0b49b;stroke:#4e4136;stroke-width:calc(var(--nib,1) * .11px);stroke-linejoin:round}
-.ag-cast{fill:#67584a;fill-opacity:.62}
-.ag-king{fill:#e6dbc4;stroke:#43362b;stroke-width:calc(var(--nib,1) * .135px);stroke-linejoin:round;stroke-linecap:round}
-.ag-lit{fill:#fbf5e6}
-.ag-dim{fill:#75654f;fill-opacity:.46}
-.ag-deep{fill:#3f3328;fill-opacity:.72}
-.ag-cut{fill:none;stroke:#43362b;stroke-width:.08px;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.75}
+   --nib keeps their contours as fine as the rocks around them near by and firmer far off, where the other
+   variables also lighten the lit parts, darken cliff and shade and let folds and windows step back. */
+.z-mid .decor{--nib:1.9;--rim:#eadfc6;--face:#776a5e;--iron:#8f8a81}.z-lo .decor{--nib:2.7;--wash:.3;--cliff:#85765f;--iron:#aaa498;--face:#85776a;--rim:#f4ead3}
+.z-mid .glyphs{--nib:1.5}.z-lo .glyphs{--nib:2.4;--dusk:.66;--slit:.4}
+.ag-rock{fill:var(--cliff,#a4967e);stroke:#43362b;stroke-width:calc(var(--nib,1) * .11px);stroke-linejoin:round}
+.ag-cast{fill:#574a3d;fill-opacity:.62}
+.ag-king{fill:#f0e7d3;stroke:#33271d;stroke-width:calc(var(--nib,1) * .135px);stroke-linejoin:round;stroke-linecap:round}
+.ag-lit{fill:#fffbf0}
+.ag-dim{fill:#75654f;fill-opacity:calc(var(--wash,1) * .46)}
+.ag-deep{fill:#3f3328;fill-opacity:calc(var(--wash,1) * .72)}
+.ag-cut{fill:none;stroke:#33271d;stroke-width:.08px;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:calc(var(--wash,1) * .75)}
 .gt-crag{fill:#84756a;stroke:#1d1514;stroke-width:calc(var(--nib,1) * .15px);stroke-linejoin:round}
 .gt-wall{fill:#352c28;stroke:#15100f;stroke-width:calc(var(--nib,1) * .17px);stroke-linejoin:round}
-.gt-face{fill:#5f5148}
+.gt-face{fill:var(--face,#66584e)}
 .gt-dark{fill:#15100f;fill-opacity:.66}
 .gt-iron{fill:#0f0b0a}
-.gt-leaf{fill:#45454a}
+.gt-leaf{fill:var(--iron,#7f7b74)}
 .gt-cut{fill:none;stroke:#15100f;stroke-width:.1px;stroke-linecap:round;stroke-opacity:.8}
-.gt-band{fill:none;stroke:#a89c8c;stroke-width:calc(var(--nib,1) * .11px);stroke-linecap:round}
-.gt-edge{fill:none;stroke:#d9ccb2;stroke-width:calc(var(--nib,1) * .19px);stroke-linecap:round;stroke-linejoin:round}
-.tw-stone{fill:#f6f0e2;stroke:#4a3c2a;stroke-width:calc(.02px + var(--zs,1) * .24px);stroke-linejoin:round}
+.gt-band{fill:none;stroke:var(--rim,#a89c8c);stroke-width:calc(var(--nib,1) * .11px);stroke-linecap:round}
+.gt-edge{fill:none;stroke:var(--rim,#d9ccb2);stroke-width:calc(var(--nib,1) * .2px);stroke-linecap:round;stroke-linejoin:round}
+.tw-stone{fill:#f6f0e2;stroke:#3a2d1f;stroke-width:calc(.02px + var(--zs,1) * (.06px + var(--nib,1) * .18px));stroke-linejoin:round}
 .tw-turf{fill:#9fae72;fill-opacity:.75}
 .tw-lit{fill:#fffcf3}
-.tw-dim{fill:#7d7361;fill-opacity:.42}
-.tw-dark{fill:#463a2e}
+.tw-dim{fill:#7d7361;fill-opacity:var(--dusk,.42)}
+.tw-dark{fill:#463a2e;fill-opacity:var(--slit,1)}
 .tw-cut{fill:none;stroke:#51432f;stroke-width:calc(.12px - var(--zs,1) * .06px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.75}
 /* end works */
 /* The Front Gate of Erebor: dressed stone in a recess hewn into the mountain drawn behind it. */
-.eg-hewn{fill:#454b50;fill-opacity:.4}.eg-shade{fill:#2b2d30;fill-opacity:.42}
-.eg-stone{fill:#eadfc4;stroke:var(--ink);stroke-width:.35;stroke-linejoin:round}
+.eg-hewn{fill:#989995}.eg-shade{fill:#2b2d30;fill-opacity:.34}
+.eg-stone{fill:#dcd2b9}
 .eg-reveal{fill:#a2997f}.eg-hit{fill-opacity:0} /* unseen, keeps the slope around the gate clickable */
 /* Engraved creatures share fine contours and a restrained parchment palette. */
 .cr-fill{fill:var(--creature-fill,#83735c);stroke:var(--ink);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
@@ -325,11 +327,11 @@
 .cr-cloth{fill:#824630;stroke:var(--ink);stroke-width:.5;stroke-linejoin:round}
 .cr-leaf{fill:#c6c97f;stroke:var(--ink);stroke-width:.32;stroke-linejoin:round}
 /* Smaug: red-gold hide and a pale, gem-crusted belly. Dated decor stays live SVG, so its strokes do not follow --zs. */
-.sm-body,.sm-wing,.sm-far,.sm-spike,.sm-horn{stroke:var(--ink);stroke-width:.3;stroke-linejoin:round;stroke-linecap:round}
-.sm-body{fill:#a05030}.sm-wing{fill:#ae653e}.sm-far{fill:#703626}.sm-spike{fill:#632b1e;stroke-width:.24}.sm-horn{fill:#d9c08a;stroke-width:.28}
-.sm-belly{fill:#d9b46c}.sm-shade{fill:#4a1d14;fill-opacity:.36}.sm-ink{fill:var(--ink)}
+.sm-body,.sm-leg,.sm-limb,.sm-wing,.sm-far,.sm-spike,.sm-horn{stroke:var(--ink);stroke-width:.2;stroke-linejoin:round;stroke-linecap:round}
+.sm-body,.sm-leg{fill:#a05030}.sm-body{stroke-width:.24}.sm-limb{fill:#86402b}.sm-wing{fill:#ae653e}.sm-far{fill:#703626}.sm-spike{fill:#632b1e;stroke-width:.17}.sm-horn{fill:#d9c08a}
+.sm-belly{fill:#c8a157}.sm-shade{fill:#4a1d14;fill-opacity:.36}.sm-ink{fill:var(--ink)}
 .sm-bone,.sm-fine,.sm-glow{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
-.sm-bone{stroke-width:.24}.sm-fine{stroke-width:.15;stroke-opacity:.75}.sm-glow{stroke:#cf8d49;stroke-width:.7;stroke-opacity:.9}
+.sm-bone{stroke-width:.16}.sm-fine{stroke-width:.13;stroke-opacity:.75}.sm-glow{stroke:#cf8d49;stroke-width:.42;stroke-opacity:.8}
 .grl{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .95px);stroke-linecap:round;opacity:.72}
 .htd{fill:var(--ink-warm);opacity:.55}
 .hml{fill:var(--land-hi);stroke:var(--ink);stroke-width:calc(var(--zs,1) * .75px);opacity:.65;stroke-linecap:round}
@@ -384,7 +386,7 @@
 .sk-log{fill:#a88b62}.sk-cask{fill:#94704a}.sk-mud{fill:#a39c70}.sk-end{fill:#d2b98c}
 .sk-bark{fill:#8d7d65}.sk-osier{fill:#a3b17c}.sk-osier2{fill:#74875a}
 .sk-turf{fill:#a9b880}.sk-menhir{fill:#b9b3a4}
-.sk-pool{fill:#3d525a}.sk-arm{fill:#94a882}.sk-arm2{fill:#6d8468}
+.sk-pool{fill:#8fa9a6}.sk-murk{fill:#54706f}.sk-arm{fill:#94a882}.sk-arm2{fill:#6d8468}.sk-arm,.sk-arm2{stroke-width:.37px}
 
 /* Original close-up miniatures: engraved contours, restrained earth pigments.
    Scoped to the new artwork so existing terrain keeps its own line weights. */
@@ -413,6 +415,7 @@
 .landmark.hid,.landmark .chimney-wisp{pointer-events:none}
 .vh-dale{fill:#b5ba90;stroke:var(--ink-warm);stroke-width:.2}
 .vh-rock{fill:#c4c6bf;stroke:var(--ink);stroke-width:.48;stroke-linejoin:round;stroke-linecap:round}
+.vh-foot{fill:#c4c6bf}
 .vh-dusk{fill:var(--ink);fill-opacity:.32}
 .vh-pine{fill:#4f6646;stroke:var(--ink);stroke-width:.2;stroke-linejoin:round}
 .vh-oak{fill:#7f8f4d;stroke:var(--ink);stroke-width:.25;stroke-linejoin:round}
@@ -423,22 +426,23 @@
 .vh-post{fill:none;stroke:#e6d3a6;stroke-width:.5}
 .vh-flow{fill:none;stroke:var(--river-ink);stroke-width:.2;stroke-opacity:.8;stroke-linecap:round}
 .silver-stream{fill:#d3e4e4;stroke:var(--river-ink);stroke-width:.2;stroke-linejoin:round}
-.slate{fill:#a5714a;stroke:var(--ink);stroke-width:.36;stroke-linejoin:round}
+.slate{fill:#9a7356;stroke:var(--ink);stroke-width:.36;stroke-linejoin:round}
 .vh-beech{fill:#b08f45;stroke:var(--ink);stroke-width:.25;stroke-linejoin:round}
 .vh-crag{fill:#798183}
 .thatch{fill:#deb150;stroke:var(--ink);stroke-width:.55;stroke-linejoin:round}
 /* Minas Morgul: corpse-pale walls on basalt; the faces turn from light through half-shade into dark. */
-.moon-stone{fill:#dcdeca}
-.moon-half{fill:#b1b5a1}
-.moon-dim{fill:#868b7d}
-.moon-deep{fill:#565a50}
-.moon-stone,.moon-half,.moon-dim,.moon-deep{stroke:var(--ink);stroke-width:.24;stroke-linejoin:round}
-.moon-rock{fill:#7d7067;stroke:var(--ink);stroke-width:.4;stroke-linejoin:round}
+.moon-stone{fill:#dfe5d6}
+.moon-half{fill:#c3cbbc}
+.moon-dim{fill:#98a297}
+.moon-stone,.moon-half,.moon-dim{stroke:var(--ink);stroke-width:.24;stroke-linejoin:round}
+.moon-rock{fill:#74675f}
 .moon-cliff{fill:#372d2c}
+.moon-rock,.moon-cliff{stroke:var(--ink);stroke-width:.4;stroke-linejoin:round}
 .moon-ledge{fill:#5f544e}
 .moon-road{fill:#bdb7a0;stroke:var(--ink);stroke-width:.2;stroke-linejoin:round}
 .moon-edge{fill:none;stroke:var(--ink);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
 .moon-hatch{fill:none;stroke:var(--ink);stroke-width:.15;stroke-linecap:round;opacity:.6}
+.moon-glow{fill:none;stroke:#eaf5e6;stroke-width:1.8;stroke-opacity:.21;stroke-linejoin:round}
 .moon-fire{fill:url(#moonlight);stroke:none}
 .chimney-wisp,.ash-wisp{fill:var(--ink);opacity:.28}
 .ash-wisp{opacity:.17}
