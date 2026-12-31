@@ -71,6 +71,19 @@ trait, not an outline.
 
 The colours and details are illustration, not claims about geology or climate.
 
+## Landmarks and creatures
+
+- One subject, one silhouette: it has to read at 30 to 40 px in the start view first,
+  and only then reward a closer look. Compare both before a drawing goes in.
+- Thin contours of varying weight, heavier on the shaded right; light from the upper
+  left; muted flat colours. No uniform thick outline, no mirror symmetry, no glow balls.
+- The books decide what a place looks like, not the films. Minas Morgul is a pale, dead
+  city on dark rock, Rivendell a homely house in a hidden valley.
+- Landmarks and dated figures stay live SVG above the tiles, so their lines do not get
+  `--zs`. The Argonath and the Black Gate use `--nib` for firmer lines far off.
+- Each family of drawings has its own class prefix in `src/map.css` (`moon-`, `ag-`,
+  `gt-`, `tw-`, `vh-`, `sm-`, `eg-`, `sk-`). A test keeps these free of leftovers.
+
 ## Drawing cost
 
 Glyph parts use `fill-opacity` or `stroke-opacity`, never `opacity`: Chrome gives

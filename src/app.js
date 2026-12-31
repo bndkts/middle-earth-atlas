@@ -876,7 +876,7 @@ function updateDetails(){
 function loadDetails(){
   if (detailLoading || detailLayer || detailFailed) return;
   detailLoading = true;
-  import('./details.mjs?v=atlas-7').then(module => {
+  import('./details.mjs?v=atlas-8').then(module => {
     detailLayer = module.createDetailLayer($('#details'), openDiscovery);
     detailLoading = false; updateDetails(); // Recheck current zoom, year and motion after loading.
   }).catch(() => { detailLoading = false; detailFailed = true; });
