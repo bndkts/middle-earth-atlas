@@ -71,7 +71,6 @@
 #woodland-mirkwood .a5{--tc:#3e4c37;--tl:#566548;--ts:#202d22}#woodland-mirkwood .b5{--tc:#374639;--tl:#4c5c49;--ts:#1d2b27}
 .fwash.mirk{fill:#6d8150;opacity:.7}
 #woodland-mirkwood :is(.a4,.b4){--dead:#8b8270}
-.mirk-way{fill:none;stroke:#b9b486;stroke-width:3.4;stroke-opacity:.5;stroke-linecap:round;stroke-linejoin:round}
 /* hills & mountains
    Contours thin out as the map comes closer. Glyph parts live inside <use>, where
    `.z-hi .pkl` never matches: only inherited variables such as --zs get through. */

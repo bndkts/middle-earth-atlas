@@ -1,7 +1,7 @@
 // The closed roof of Mirkwood, drawn from fixed seeds; see docs/woodland-art-direction.md.
 // The older trees and the forest boundary never move.
 export const LIMIT=890; // new glyphs, roof and rim together
-const BUCKET=300,BAND=12; // glyphs are sorted by y in bands this high, so that no seam shows between buckets
+const BUCKET=300;
 
 function random(seed){ // mulberry32
   return()=>{
@@ -120,10 +120,10 @@ const gap=(x,y,P)=>{let m=1e9;for(const p of P)m=Math.min(m,(p[0]-x)**2+(p[1]-y)
 function plant(html,trees){
   const edge=outline(html.match(/class="fwash f-dark[^"]*" d="([^"]+)"/)[1]),eaves=edge.filter((_,i)=>i%3===0),within=(x,y)=>inside(x,y,edge);
   const lane=(kind,steps)=>[...html.matchAll(new RegExp(`class="${kind}"[^>]* d="([^"]+)"`,'g'))].map(([,d])=>outline(d,steps).filter(([x,y])=>within(x,y))).filter(l=>l.length);
-  const water=lane('rv',1).flat(),ways=lane('road road-(?:old|path)',12),roads=ways.flat();
+  const water=lane('rv',1).flat(),roads=lane('road road-(?:old|path)',12).flat();
   // Hills, webs and doors that the roof must leave open: centre, half width, height above, depth below.
   const open=[...html.matchAll(/<use href="#(gm|hl|web|raft)\d?" transform="translate\(([\d.]+) ([\d.]+)\)[^"]*scale\(([\d.]+)\)/g)].map(([,k,x,y,s])=>({x:+x,y:+y,...{gm:{w:14.5*s+1,up:23*s,down:3},hl:{w:8*s+1,up:7*s,down:3},web:{w:7,up:6,down:6},raft:{w:5,up:6,down:3}}[k]}))
-    .concat([[1306,826],[1545,690],[1520,980],[1480,1050]].map(([x,y])=>({x,y,w:5,up:4,down:4}))).filter(o=>within(o.x,o.y));
+    .concat([[1306,826],[1545,690],[1520,980],[1480,1050],[1510,725]].map(([x,y])=>({x,y,w:5,up:4,down:4}))).filter(o=>within(o.x,o.y));
   // Rivers keep wide banks; the crowns close in on both roads.
   const glade=(x,y,r,k=1)=>gap(x,y,water)<r+4*k||gap(x,y,roads)<r+2.2*k||open.some(o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w),y<o.y?Math.max(0,o.y-o.up-y):Math.max(0,y-o.y-o.down))<r-.8);
 
@@ -144,6 +144,7 @@ function plant(html,trees){
   };
 
   const all=trees.map(o=>{const id=pick(o.x,o.y);return{...o,id,cls:tone(o.x,o.y,-.5)+(o.cls.includes('fr')?' fr':'')}});
+  for(const o of all)if(o.id==='mk5'&&all.some(t=>t!==o&&t.id==='mk5'&&t.y>o.y&&t.y-o.y<14&&Math.abs(t.x-o.x)<3))o.id='mk4';
   // Rim: single trees in loose groups, up to 4 units outside the wash, with their stems in sight.
   const rim=[];
   for(let i=0;i<edge.length-1;i++){
@@ -153,8 +154,9 @@ function plant(html,trees){
     const out=hash(p[0],p[1],4)*3.6-.6,s=Math.round((.72+hash(p[0],p[1],3)*.5)*20)/20;
     const x=Math.round(p[0]+nx*out),y=Math.round(p[1]+Math.max(0,ny)*out+Math.max(0,-ny)*(6-out)+(hash(p[0],p[1],7)-.5)*2);
     if([...all,...rim].some(t=>Math.hypot(t.x-x,(t.y-y)*.7)<4.3+hash(p[0],p[1],8)*2.6)||glade(x,y-1,.5,.6)||glade(x,y-7*s,1.5,.5))continue;
-    const id=pick(x,y);
-    rim.push({id:{mk0:'mk6',mk1:'mk6',mk2:'mk7',mk3:'mk8',mk4:'mk8'}[id]||id,x,y,a:String(Math.round(hash(x,y,9)*8-4)),s,cls:tone(x,y)+' rim'});
+    if(rim.filter(t=>Math.abs(t.x-x)<15&&Math.abs(t.y-y)<1.5).length>1)continue; // no row of three on one line
+    const near=rim.filter(t=>Math.hypot(t.x-x,t.y-y)<15).map(t=>t.id),first={mk0:'mk6',mk1:'mk6',mk2:'mk7',mk3:'mk8',mk4:'mk8'}[pick(x,y)]||'mk5';
+    rim.push({id:[first,'mk6','mk8','mk7'].find(id=>!near.includes(id))||first,x,y,a:String(Math.round(hash(x,y,9)*8-4)),s,cls:tone(x,y)+' rim'});
   }
   all.push(...rim);
 
@@ -164,8 +166,9 @@ function plant(html,trees){
   const discs=(id,x,y,s)=>CLUMPS[id].flat().map(o=>o.h?[x+o.x*s,y+(o.y-o.h*.36)*s,o.w*s*1.05]:[x+o.x*s,y+o.y*s,o.rx*s]);
   for(const o of all)stamp(o.x,o.y-7*o.s,3.4*o.s);
   const roof=[];
+  const behind=(t,x,y)=>t.y<y||t.y===y&&t.x<=x; // as painted below
   const fits=(id,x,y,s)=>discs(id,x,y,s).every(([cx,cy,r])=>within(cx,cy)&&within(cx+r-1.8,cy)&&within(cx-r+1.8,cy)&&!glade(cx,cy,r,id==='cn5'?.6:1)
-    &&!rim.some(t=>t.y<y&&Math.hypot(t.x-cx,t.y-2-cy)<r+.5)&&!all.some(t=>t.y>=y&&Math.hypot(t.x-cx,t.y-.6-cy)<r-.6)&&!all.some(t=>t.y<y&&(Math.hypot(t.x-cx,t.y-7.4*t.s-cy)<r+.4||Math.hypot(t.x-cx,t.y-10*t.s-cy)<r)));
+    &&!rim.some(t=>behind(t,x,y)&&Math.hypot(t.x-cx,t.y-2-cy)<r+.5)&&!all.some(t=>!behind(t,x,y)&&Math.hypot(t.x-cx,t.y-.6-cy)<r-.6)&&!all.some(t=>behind(t,x,y)&&(Math.hypot(t.x-cx,t.y-7.4*t.s-cy)<r+.4||Math.hypot(t.x-cx,t.y-10*t.s-cy)<r)));
   const bare=(x,y)=>{let n=0,m=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){m++;n+=!cover[(Math.round(y)+j-Y0)*W+Math.round(x)+i-X0]}return n/m};
   // Share of a clump's crowns that would still fall on open ground: a clump that hides nothing is wasted.
   const gain=(id,x,y,s)=>{const d=discs(id,x,y,s);return d.filter(([cx,cy])=>bare(cx,cy)>.3).length/d.length};
@@ -196,21 +199,29 @@ function plant(html,trees){
     const s=Math.round((.8+hash(x,y,23)*.4)*20)/20,o={id:'cn5',x:Math.round(x),y:Math.round(y+1.5),a:'0',s,cls:'a'+Math.floor(hash(x,y,24)*2.6)+' hem'};
     roof.push(o);for(const d of discs('cn5',o.x,o.y,s))stamp(...d);
   }
-  for(const limit of [.8,.55,.4,.25])for(let y=596;y<1106;y+=2)for(let x=1296;x<1610;x+=2)
-    if(roof.length+rim.length<LIMIT&&within(x,y)&&bare(x,y)>=limit&&!glade(x,y,1.6,.6))put(kinds(x,y,false),x,y+4+hash(x,y,17)*1.5);
+  // The rest of the budget closes the wide holes, the dark heart first.
+  const holes=[];
+  for(let y=596;y<1106;y+=2)for(let x=1296;x<1610;x+=2)if(within(x,y)&&!glade(x,y,1.6,.6))holes.push([x,y,Math.hypot(x-1438,y-1040)]);
+  holes.sort((p,q)=>p[2]-q[2]);
+  for(const limit of [.8,.55])for(const [x,y] of holes)if(roof.length+rim.length<LIMIT&&bare(x,y)>=limit)put(kinds(x,y,false),x,y+4+hash(x,y,17)*1.5);
   all.push(...roof);
 
-  const groups=new Map();
+  // Painted from north to south. A glyph joins the last group of its bucket unless a crown painted
+  // since then reaches it, so no seam shows where two buckets meet.
+  const groups=[];
   for(const o of all.sort((p,q)=>p.y-q.y||p.x-q.x)){
-    const key=[Math.floor(o.y/BAND),Math.floor(o.y/BUCKET),Math.floor(o.x/BUCKET)].join();
-    groups.set(key,(groups.get(key)||'')+`<use href="#${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.a}) scale(${o.s})" class="${o.cls}"/>`);
+    const key=`${Math.floor(o.x/BUCKET)},${Math.floor(o.y/BUCKET)}`;
+    let i=groups.length-1;
+    while(i>=0&&groups[i].key!==key&&!groups[i].list.some(q=>Math.abs(q.x-o.x)<34&&Math.abs(q.y-o.y)<26))i--;
+    if(groups[i]?.key!==key)i=groups.push({key,list:[]})-1;
+    groups[i].list.push(o);
   }
-  // On the ground: a trodden strip under both roads, and the Necromancer's shadow in the heart and on his clearing, kept inside the boundary.
+  const use=o=>`<use href="#${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.a}) scale(${o.s})" class="${o.cls}"/>`;
+  // On the ground: the Necromancer's shadow in the heart and on his clearing, kept inside the boundary.
   const ring=Array.from({length:36},(_,i)=>[Math.cos(i*10*DEG),Math.sin(i*10*DEG)*.8]);
   const shadow=(cx,cy,r)=>{while(ring.some(([a,b])=>!within(cx+a*r,cy+b*r)))r--;return`<ellipse class="mirk-gloom" cx="${cx}" cy="${cy}" rx="${r}" ry="${n1(r*.8)}" fill="url(#mirk-gloom)"/>\n`};
-  const ground=ways.map(l=>`<path class="mirk-way" d="M${l.filter((_,i)=>i%6===0||i===l.length-1).map(at).join('L')}"/>\n`).join('')+shadow(1432,1002,90)+shadow(1440,1062,54);
-  const order=k=>k.split(',').map(Number),sorted=[...groups].sort(([a],[b])=>{const p=order(a),q=order(b);return p[0]-q[0]||p[1]-q[1]||p[2]-q[2]});
-  return{ground,trees:sorted.map(([k,s])=>{const [,by,bx]=order(k);return`<g class="bk" data-b="${bx},${by}">${s}</g>`}).join('')};
+  const ground=shadow(1432,1002,90)+shadow(1440,1062,54);
+  return{ground,trees:groups.map(g=>`<g class="bk" data-b="${g.key}">${g.list.map(use).join('')}</g>`).join('')};
 }
 
 export function mirkwood(html){

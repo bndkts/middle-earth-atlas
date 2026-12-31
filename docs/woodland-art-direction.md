@@ -41,10 +41,11 @@ from fixed seeds:
   and show more of their stems. Light comes from the upper left, as everywhere on
   the sheet. Crown marks sit on one diagonal: two tufts side by side above a third
   look like a face.
-- **Roof.** Clumps fill the space between the trees and leave the crown of every
-  older tree in sight. Rivers keep open banks; the crowns close in on the Elf-path
-  and the Old Forest Road, which are held by a pale trodden strip. Clearings stay
-  around Emyn Duir, Dol Guldur, the spiders and the place markers.
+- **Roof.** Clumps fill the space between the trees and keep off the crowns of the
+  older ones; where those already stood behind each other, some stay half hidden.
+  Rivers keep open banks, and a narrow gap between the crowns marks the Elf-path and
+  the Old Forest Road, also when the road layer is off. Clearings stay around Emyn
+  Duir, Dol Guldur, the spiders and the place markers.
 - **Edge.** Single trees stand in loose groups up to 4 units outside the wash, whose
   boundary is unchanged, and low scrub (class `hem`) hides its hem where no crown
   reaches it. The cast shadow, the inner pools and the drawn outline are gone.
@@ -53,8 +54,9 @@ from fixed seeds:
   from the edge, follows uneven swells in the roof, is lightest and richest in
   spruce around Thranduil's Halls and darkest towards Dol Guldur. The shade on the
   ground there must never spill over the boundary.
-- **Order.** Glyphs are sorted by their foot in bands 12 units high, each band split
-  into the usual 300-unit buckets, so that no seam shows where two buckets meet.
+- **Order.** Glyphs are painted by their foot from north to south. A new 300-unit
+  bucket group starts only where a crown of the neighbouring bucket lies in between,
+  so that no seam shows where two buckets meet.
   The 125 pines set by hand along the edge joined this order (class `fr`), at their
   old places; otherwise they would stand on top of the roof.
 - **First paint.** Clumps and edge trees are hidden while `#map` has the class
