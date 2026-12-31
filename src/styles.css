@@ -89,6 +89,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .mk.k1.flip .ic{margin-right:-8.5px}
 .mk.area .ic{display:none}
 .mk.area .lb{font-family:'Cinzel',Georgia,serif;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-left:-.5em;transform:translateX(-50%)}
+.mk.area.wooded .lb{opacity:1;font-weight:700;letter-spacing:.14em;text-shadow:0 0 2px var(--halo),0 0 3px var(--halo),0 0 4px var(--halo),1px 1px 0 var(--halo),-1px -1px 0 var(--halo),1px -1px 0 var(--halo),-1px 1px 0 var(--halo)}
 .mk.gone{opacity:.28;filter:grayscale(1)}
 .mk.sel{z-index:5}.mk.sel .ic{transform:scale(1.5);color:var(--accent)}
 .mk.sel .lb{color:var(--accent);font-weight:700}
