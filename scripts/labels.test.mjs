@@ -34,3 +34,32 @@ test('lettering hidden by a city no longer blocks a distant town in the same lay
   assert.equal(town.el.classList.contains('off'),false,'Invisible region lettering must release every glyph obstacle immediately');
   assert.equal(town.shown,true);
 });
+const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const css=readFileSync(new URL('../src/map.css',import.meta.url),'utf8');
+const lettering=[...page.matchAll(/<text class="(ml [^"]*)"([^>]*)>(?:<textPath href="#([^"]+)"[^>]*>)?([^<]+)/g)].map(([,cls,attrs,path,name])=>({cls,path,name,min:+attrs.match(/data-zmin="([^"]+)"/)[1],max:+attrs.match(/data-zmax="([^"]+)"/)[1]}));
+const GREAT=['ERIADOR','RHOVANION','GONDOR','ROHAN','MORDOR','HARAD','RHÛN','FORODWAITH','LINDON'];
+test('great region names stay from the widest view until their districts take over, never twice',()=>{
+  for(const name of GREAT){
+    const seats=lettering.filter(l=>l.name===name&&/\bml-reg\b/.test(l.cls)).sort((a,b)=>a.min-b.min);
+    assert.ok(seats.length,name);
+    assert.equal(seats[0].min,0,`${name} must show in the widest view`);
+    assert.equal(seats.at(-1).max,1.25,`${name} must outlast the start view of a large screen`);
+    for(let i=1;i<seats.length;i++)assert.ok(seats[i].min>seats[i-1].max&&seats[i].min-seats[i-1].max<.001,`${name} is printed twice or missing between two seats`);
+  }
+  for(const name of ['LEBENNIN','LAMEDON','WESTFOLD','EASTFOLD','EASTEMNET','WESTEMNET','NURN','WILDERLAND','NEAR HARAD','FORLINDON','HARLINDON'])assert.equal(lettering.find(l=>l.name===name)?.min,1.25,`${name} crowds the great name of its land`);
+});
+test('great region names run over their land, not over the sea',()=>{
+  const inside=([x,y],ring)=>{let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[c,d]=ring[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit;}return hit;};
+  const coast=[...page.match(/id="landp"[^>]* d="([^"]+)"/)[1].matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(([,x,y])=>[+x,+y]);
+  for(const {name,path} of lettering.filter(l=>GREAT.includes(l.name)&&/\bml-reg\b/.test(l.cls))){
+    const d=page.match(new RegExp(`id="${path}"[^>]* d="M([-\\d.]+),([-\\d.]+)Q([-\\d.]+),([-\\d.]+) ([-\\d.]+),([-\\d.]+)"`));
+    assert.ok(d,`${name} needs one calm curve`);
+    const [x0,y0,x1,y1,x2,y2]=d.slice(1).map(Number);
+    for(let t=.1;t<.95;t+=.1)assert.ok(inside([(1-t)**2*x0+2*t*(1-t)*x1+t*t*x2,(1-t)**2*y0+2*t*(1-t)*y1+t*t*y2],coast),`${name} leaves the land`);
+  }
+});
+test('names of past realms appear with the time slider, each in its own years',()=>{
+  const years=vm.runInNewContext(`(${source.match(/const HIST = (\{.*?\});/)[1]})`);
+  for(const {name} of lettering.filter(l=>/\bml-hist\b/.test(l.cls)))assert.ok(years[name],`${name} would block other names in every year`);
+  assert.match(css,/\.tl-on \.ml-hist\{opacity:\.\d+\}/);
+});

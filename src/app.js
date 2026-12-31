@@ -95,7 +95,7 @@ svgLabels.forEach(el => {
 // historical label windows (absolute years)
 // Eregion/Hollin remains a geographical name after the realm falls. Forest
 // names, unlike the geography, have distinct historical windows.
-const HIST = {'ARNOR':[-121,861],'ROHAN':[2510,null],'MIRKWOOD':[1050,3019],'GREENWOOD THE GREAT':[null,1049],'ERYN LASGALEN':[3019,null],'ANGMAR':[1300,1975],'EREGION':[-2691,null],'DAGORLAD':[-7,null]};
+const HIST = {'ARNOR':[-121,861],'CALENARDHON':[-121,2509],'ROHAN':[2510,null],'MIRKWOOD':[1050,3019],'GREENWOOD THE GREAT':[null,1049],'ERYN LASGALEN':[3019,null],'ANGMAR':[1300,1975],'EREGION':[-2691,null],'DAGORLAD':[-7,null]};
 svgLabels.forEach(el => { const w = HIST[el.textContent.trim()]; if (w) { if (w[0]!=null) el.dataset.from = w[0]; if (w[1]!=null) el.dataset.to = w[1]; } });
 
 // ---------- markers ----------

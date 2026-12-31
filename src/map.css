@@ -208,15 +208,19 @@
 /* lettering on the sheet */
 .lblpath{fill:none;stroke:none}
 .ml{font-family:'Cinzel',Georgia,serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:.17em;stroke-linejoin:round;pointer-events:none;letter-spacing:.22em;transition:opacity .25s}
-.ml-reg{font-weight:600;opacity:.68;letter-spacing:.23em;stroke-width:.10em}
+.ml-reg{font-weight:600;opacity:.68;letter-spacing:.23em;stroke-width:.10em}.ml-reg.ash{fill:#23170f;opacity:.76}
 .ml-sub{font-weight:600;opacity:.84}.ml-sub.ash{fill:#23170f;opacity:1}
 .ml-forest{font-weight:600;fill:var(--forest-ink);opacity:.85}
+/* Fangorn is darker and Lothlórien yellower than the sheet: darker ink, a fuller halo */
+.ml-wood{fill:#22351a;opacity:1;stroke-width:.24em}.ml-gold{fill:#4a3208;opacity:1;stroke-width:.24em}
 .ml-mtn{font-weight:600;fill:var(--ink);opacity:.86;letter-spacing:.25em}
 .ml-water,.ml-sea,.ml-seasub{font-family:'IM Fell English',Georgia,serif;font-style:italic;fill:var(--river-ink);letter-spacing:.12em;stroke:var(--land);font-weight:400}
 .ml-sea,.ml-seasub{stroke:var(--sea)}
 .ml-sea{opacity:.6;letter-spacing:.4em}.ml-seasub{opacity:.5}
 .ml-water{opacity:.85}.ml-water.bitter{fill:#22332f;opacity:1}
-.ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}
+.ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}.tl-on .ml-hist{opacity:.8}
+/* on Mirkwood's closed canopy ink would sink in: pale letters with a dark edge */
+.ml-pale{fill:#f3e8c9;stroke:#22331a}
 .ml-cap{font-family:'IM Fell English',Georgia,serif;font-style:italic;font-weight:400;fill:var(--ink);opacity:.62;letter-spacing:.3em;stroke:none}
 .ml.hid{opacity:0;pointer-events:none!important}
 .tlabels-off .mlabels{display:none}
