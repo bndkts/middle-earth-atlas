@@ -255,7 +255,8 @@
 .z-vlo .peaks .rg-mordor:not(.rg-low){display:inline} /* the black fence stays closed on a phone */
 .z-vlo .peaks .d2:not(.rg-low){display:inline} /* and no other range breaks up into bare shade */
 .z-vlo .pkh,.z-vlo .pkk,.z-vlo .hlh,.z-vlo .mwater,.z-vlo .mreed,.z-vlo .fcell,.z-vlo .fhatch{display:none}
-.z-lo .pkk{display:none}
+.z-lo .pkk,.z-lo .ag-axe{display:none}
+.z-lo .decor use[href="#fell"]{display:none} /* far off its wings would seem to grow from the tower of Minas Morgul */
 .z-lo .mountains{--ridge:1.15px;--hatch:.53px}
 .z-vlo .menv{opacity:.06}
 
@@ -313,7 +314,7 @@
 /* The Front Gate of Erebor: dressed stone in a recess hewn into the mountain drawn behind it. */
 .eg-hewn{fill:#989995}.eg-shade{fill:#2b2d30;fill-opacity:.34}
 .eg-stone{fill:#dcd2b9}
-.eg-reveal{fill:#a2997f}.eg-hit{fill-opacity:0} /* unseen, keeps the slope around the gate clickable */
+.eg-reveal{fill:#a2997f}.eg-hit{fill-opacity:0} /* unseen, keeps the ground around a drawing clickable */
 /* Engraved creatures share fine contours and a restrained parchment palette. */
 .cr-fill{fill:var(--creature-fill,#83735c);stroke:var(--ink);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
 .cr-line,.cr-fine{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}

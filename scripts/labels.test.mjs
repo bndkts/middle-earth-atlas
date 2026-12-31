@@ -63,3 +63,12 @@ test('names of past realms appear with the time slider, each in its own years',(
   for(const {name} of lettering.filter(l=>/\bml-hist\b/.test(l.cls)))assert.ok(years[name],`${name} would block other names in every year`);
   assert.match(css,/\.tl-on \.ml-hist\{opacity:\.\d+\}/);
 });
+test('a place named by lettering is reached at a zoom that shows its name',()=>{
+  const app=source;
+  const at=vm.runInNewContext(app.slice(app.indexOf('function letteringZoom('),app.indexOf('function selectPlace('))+'\nletteringZoom');
+  assert.equal(at([{zmin:.5,zmax:2}],1.2),1.2);
+  assert.ok(at([{zmin:.5,zmax:2}],.45)>.5);
+  assert.ok(at([{zmin:0,zmax:.345},{zmin:.3451,zmax:1.25},{zmin:1.25,zmax:3}],1.3)===1.3);
+  assert.equal(at([{zmin:.5,zmax:2}],3),3,'never zooms out');
+  assert.equal(at([],1.2),1.2);
+});
