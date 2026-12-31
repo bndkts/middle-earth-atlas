@@ -56,6 +56,22 @@
 /* Regional silhouettes carry the distinction, not just a different green wash. */
 #woodland-fangorn .tr-detail,#woodland-old-forest .tr-detail{stroke-width:.3;opacity:.8}
 #woodland-lorien .tr-birch{fill:#eee0b5}
+/* Mirkwood: a closed roof of crowns. Every glyph takes its three tones from its class:
+   a olive, b blue-green, 0 the light rim to 5 the gloom around Dol Guldur. */
+.cnc{fill:var(--tc);stroke:var(--ink);stroke-width:calc(.08px + var(--zs,1) * .17px);stroke-linejoin:round}
+.cnw{fill:var(--dead,#5a4a3a);stroke:var(--ink);stroke-width:calc(.05px + var(--zs,1) * .15px);stroke-linejoin:round}
+.cnl{fill:var(--tl)}.cns{fill:var(--ts);fill-opacity:.62}.cng{fill:var(--ts);fill-opacity:.8}
+.cnt{fill:none;stroke:var(--ts);stroke-width:calc(var(--tick,1) * (.07px + var(--zs,1) * .17px));stroke-linecap:round;stroke-opacity:.85}
+.z-lo #woodland-mirkwood{--tick:0}
+#woodland-mirkwood .a0{--tc:#90a166;--tl:#b5c186;--ts:#4b5a31}#woodland-mirkwood .b0{--tc:#8a9d69;--tl:#aebe88;--ts:#465a39}
+#woodland-mirkwood .a1{--tc:#7d9059;--tl:#a4b279;--ts:#415333}#woodland-mirkwood .b1{--tc:#758a5f;--tl:#99ab7b;--ts:#3b5136}
+#woodland-mirkwood .a2{--tc:#6b7f4f;--tl:#90a06b;--ts:#374a2f}#woodland-mirkwood .b2{--tc:#637755;--tl:#85986e;--ts:#344835}
+#woodland-mirkwood .a3{--tc:#5a6c47;--tl:#7c8d60;--ts:#2e3f2b}#woodland-mirkwood .b3{--tc:#51664d;--tl:#6e8263;--ts:#2b3e30}
+#woodland-mirkwood .a4{--tc:#4b5c3f;--tl:#697b55;--ts:#273728}#woodland-mirkwood .b4{--tc:#435644;--tl:#5c7056;--ts:#24352a}
+#woodland-mirkwood .a5{--tc:#3e4c37;--tl:#566548;--ts:#202d22}#woodland-mirkwood .b5{--tc:#374639;--tl:#4c5c49;--ts:#1d2b27}
+.fwash.mirk{fill:#6d8150;opacity:.7}
+#woodland-mirkwood :is(.a4,.b4){--dead:#8b8270}
+.mirk-way{fill:none;stroke:#b9b486;stroke-width:3.4;stroke-opacity:.5;stroke-linecap:round;stroke-linejoin:round}
 /* hills & mountains
    Contours thin out as the map comes closer. Glyph parts live inside <use>, where
    `.z-hi .pkl` never matches: only inherited variables such as --zs get through. */
@@ -245,7 +261,7 @@
 .gc-grass,.gc-heath{opacity:.9}.gc-hummock{opacity:.8}
 .z-vlo .ground{display:none}
 /* Until app.js starts the tiles, the first paint leaves out details and river banks. */
-.boot .wilds,.boot .ashland,.boot .banks{display:none}
+.boot .wilds,.boot .ashland,.boot .banks,.boot #woodland-mirkwood :is([href^="#cn"],.rim){display:none}
 
 /* ground cover & easter eggs */
 /* Architectural vignettes: carved stone, fine masonry, and muted timber.

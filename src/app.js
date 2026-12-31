@@ -105,12 +105,14 @@ function landmarkScale(s){
   return Math.min(2.4, 1.42 / Math.sqrt(s), 2.25 / s);
 }
 const MK = [];
+// Names that lie on the closed canopy of Mirkwood need their full halo.
+const WOODED = new Set(['woodland-realm','eryn-lasgalen','enchanted-river','emyn-duir','long-marshes']);
 (function buildMarkers(){
   const frag = document.createDocumentFragment();
   PLACES.forEach((p, i) => {
     const el = document.createElement('button');
     const area = p._area && (p._svgLabel || p.t === 'road');
-    el.className = `mk k${p.k} g-${TYPE_GROUP[p.t]||'set'}` + (p._area ? ' area' : '') + (area ? ' nolabel' : '');
+    el.className = `mk k${p.k} g-${TYPE_GROUP[p.t]||'set'}` + (p._area ? ' area' : '') + (WOODED.has(p.id) ? ' wooded' : '') + (area ? ' nolabel' : '');
     const landmark = landmarks.get(p.id);
     if (landmark) el.classList.add('illustrated');
     el.dataset.i = i; el.setAttribute('aria-label', p.n);
