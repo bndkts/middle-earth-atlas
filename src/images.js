@@ -2566,5 +2566,19 @@ window.ATLAS_MAP_IMAGES = {
     source: 'scripts/draw-moria.mjs',
     rights: 'Original SVG artwork, MIT licensed; no rights in Tolkien works are granted.',
     attribution: 'Middle-earth Atlas — an imagined dwarven survey of Khazad-dûm'
+  },
+  moriaPainting: {
+    d: 'assets/moria.webp', w: 1536, h: 1024,
+    creator: 'Middle-earth Atlas contributors with OpenAI image generation',
+    source: 'docs/moria-submap.md#colour-illustrations',
+    rights: 'Generated fan illustration. No rights in the underlying Tolkien works are granted.',
+    attribution: 'Middle-earth Atlas — Moria, a west–east section'
+  },
+  moriaScenes: {
+    d: 'assets/moria-scenes.webp', w: 1536, h: 1024,
+    creator: 'Middle-earth Atlas contributors with OpenAI image generation',
+    source: 'docs/moria-submap.md#colour-illustrations',
+    rights: 'Generated fan illustrations. No rights in the underlying Tolkien works are granted.',
+    attribution: 'Middle-earth Atlas — nine views of Khazad-dûm'
   }
 };

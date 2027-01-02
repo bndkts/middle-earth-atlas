@@ -18,8 +18,14 @@ const cacheDir=cacheArg>=0?args[cacheArg+1]:await fs.mkdtemp(path.join(os.tmpdir
 if(!cacheDir||!path.isAbsolute(cacheDir))throw new Error('Use an absolute cache directory');
 await fs.mkdir(cacheDir,{recursive:true});
 const context={window:{}};
-vm.runInNewContext(await fs.readFile(path.join(root,'src/images.js'),'utf8'),context);
+const catalogPath=path.join(root,'src/images.js');
+const catalog=await fs.readFile(catalogPath,'utf8');
+vm.runInNewContext(catalog,context);
 const images=context.window.IMG,files=[...new Set(Object.values(images).map(image=>image.f))];
+// Only the first assignment is generated. Keep the map illustrations and credits intact.
+const serialize=()=> 'window.IMG = '+JSON.stringify(images,null,2)+';';
+const oldBlock=serialize();
+if(write&&!catalog.startsWith(oldBlock))throw new Error('Unrecognised place image block in src/images.js');
 const key=file=>createHash('sha256').update(file).digest('hex');
 const normalize=title=>title.replaceAll('_',' ').normalize('NFC');
 const metadata=new Map();
@@ -105,5 +111,5 @@ for(const image of Object.values(images)){
   delete image.sourceUnavailable;
   Object.assign(image,size);
 }
-await fs.writeFile(path.join(root,'src/images.js'),'window.IMG = '+JSON.stringify(images,null,2)+';\n');
+await fs.writeFile(catalogPath,serialize()+catalog.slice(oldBlock.length));
 console.log(`Updated ${Object.keys(images).length} local WebP assets and dimensions.`);

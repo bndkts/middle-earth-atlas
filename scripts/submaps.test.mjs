@@ -4,16 +4,16 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-function selectHarness(overrides = {}) {
+function selectHarness(overrides = {}, options = {}) {
   const calls = [];
   const c = vm.createContext({activeChapter:null, reading:{guard:false}, restoringURL:false,
     clearTimeout(){}, qTimer:null, dirPick:null, selected:null, MK:[],
     saveView(){calls.push('saved');}, location:{assign(url){calls.push(url);}},
     ringEl:{classList:{add(){}}}, renderPlace(){calls.push('place');}, mode(){},
     syncURL(){}, focusPanel(){}, sheetState:'half', lodPass(){},
-    setDirSlot(slot,p){calls.push([slot,p.id]);}, ...overrides});
+    toast(){calls.push('warning');}, setDirSlot(slot,p){calls.push([slot,p.id]);}, ...overrides});
   vm.runInContext(app.slice(app.indexOf('function selectPlace('), app.indexOf('function nearby(')), c);
-  c.selectPlace({id:'moria'});
+  c.selectPlace({id:'moria'},options);
   return calls;
 }
 test('clicking Moria loads its own map after saving the world viewport', () => {
@@ -22,6 +22,8 @@ test('clicking Moria loads its own map after saving the world viewport', () => {
 test('restoring a world-map URL and choosing a directions endpoint do not redirect', () => {
   assert.deepEqual(selectHarness({restoringURL:true}), ['place']);
   assert.deepEqual(selectHarness({dirPick:'to'}), [['to','moria']]);
+  assert.deepEqual(selectHarness({}, {stayOnMap:true}), ['place']);
+  assert.deepEqual(selectHarness({activeChapter:{},reading:{guard:true}}), ['warning']);
 });
 
 test('submap camera preserves the zoom anchor, bounds pans and handles resize', async () => {
@@ -43,16 +45,46 @@ test('submap camera preserves the zoom anchor, bounds pans and handles resize', 
 
 test('Moria index remains readable without JavaScript and every landmark is addressable', () => {
   const html=readFileSync(new URL('../maps/moria/index.html',import.meta.url),'utf8');
-  const articles=[...html.matchAll(/<article id="([^"]+)" data-x="([^"]+)" data-y="([^"]+)"/g)];
+  const articles=[...html.matchAll(/<article id="([^"]+)"[^>]*>/g)];
   assert.equal(articles.length,9);
   assert.equal(new Set(articles.map(a=>a[1])).size,9);
-  for(const [,id,x,y] of articles){
-    assert.ok(+x>0 && +x<100 && +y>0 && +y<100);
+  for(const [,id] of articles){
     assert.ok(html.includes(`href="#${id}"`));
   }
   assert.ok(html.includes('href="/"'));
   assert.ok(html.includes('connecting passages, architecture and relative scale are reconstructed'));
   assert.ok(!/<article[^>]*\bhidden\b/.test(html));
+});
+
+test('both plates have nine distinct, visible targets, even on a narrow phone', async () => {
+  const {fitCamera,landmarkCamera,WIDTH,HEIGHT}=await import('../src/submap-camera.mjs');
+  const html=readFileSync(new URL('../maps/moria/index.html',import.meta.url),'utf8');
+  for (const prefix of ['','art-']) {
+    const points=[...html.matchAll(/<article id="([^"]+)"[^>]*>/g)].map(([tag,id])=>{
+      function coords(field) {
+        return tag.split('data-'+prefix+field+'="')[1].split('"')[0].split(' ').map(Number);
+      }
+      const [x,y]=coords('pin'), [tx,ty]=coords('target');
+      const [left,top,width,height]=coords('bounds');
+      assert.ok(left>=0 && top>=0 && left+width<=WIDTH && top+height<=HEIGHT,id);
+      assert.ok(tx>=left && tx<=left+width && ty>=top && ty<=top+height,id);
+      return {id,x,y,bounds:{x:left,y:top,width,height}};
+    });
+    for (const width of [290,345,360,738,1100]) {
+      const height=width*HEIGHT/WIDTH;
+      const {scale}=fitCamera(width,height);
+      for (const p of points) {
+        const message=prefix+p.id+' at '+width;
+        const inset=(x,y)=>Math.min(x,y,width-x,height-y);
+        assert.ok(inset(p.x*scale,p.y*scale)>=15,message);
+        for(const q of points) if(p!==q) {
+          assert.ok(Math.hypot(p.x-q.x,p.y-q.y)*scale>=35,message+' too close to '+q.id);
+        }
+        const view=landmarkCamera(p.bounds,width,height,prefix?1.7:Infinity);
+        assert.ok(inset(p.x*view.scale+view.x,p.y*view.scale+view.y)>=15,'Selected '+message);
+      }
+    }
+  }
 });
 
 test('the vector plate is self-contained, reproducible and shipped with the submap', async () => {
@@ -73,14 +105,33 @@ test('production serves both submap ES modules as JavaScript', () => {
   }
 });
 
-test('the original SVG has provenance and the offline shell includes its dependencies', () => {
+test('all Moria illustrations have provenance and are available offline', () => {
   const c={window:{}};
   vm.runInNewContext(readFileSync(new URL('../src/images.js',import.meta.url),'utf8'),c);
-  const plate=c.window.ATLAS_MAP_IMAGES.moria;
-  for(const key of ['creator','source','rights','attribution']) assert.ok(plate[key]);
-  assert.ok(readFileSync(new URL('../'+plate.d,import.meta.url),'utf8').startsWith('<svg'));
   const worker=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
-  for(const file of ['/maps/moria/','/src/submap.mjs?v=moria-8','/src/submap-camera.mjs?v=moria-8','/src/submap.css?v=moria-8','/'+plate.d+'?v=moria-8']) assert.ok(worker.includes(JSON.stringify(file)),file);
+  const html=readFileSync(new URL('../maps/moria/index.html',import.meta.url),'utf8');
+  const css=readFileSync(new URL('../src/submap.css',import.meta.url),'utf8');
+  const viewer=readFileSync(new URL('../src/submap.mjs',import.meta.url),'utf8');
+  const rev=html.match(/submap\.css\?v=([\w-]+)/)[1];
+  const files=['/maps/moria/', ...['submap.mjs','submap-camera.mjs','submap.css'].map(f=>'/src/'+f+'?v='+rev)];
+  for(const key of ['moria','moriaPainting','moriaScenes']){
+    const plate=c.window.ATLAS_MAP_IMAGES[key];
+    for(const field of ['creator','source','rights','attribution']) assert.ok(plate[field]);
+    const data=readFileSync(new URL('../'+plate.d,import.meta.url));
+    if(key==='moria') assert.equal(data.toString('utf8',0,4),'<svg');
+    else {
+      assert.equal(data.toString('ascii',8,16),'WEBPVP8 ');
+      assert.equal(data.readUInt16LE(26)&16383,plate.w);
+      assert.equal(data.readUInt16LE(28)&16383,plate.h);
+      assert.equal(plate.w/plate.h,1.5);
+    }
+    files.push('/'+plate.d+'?v='+rev);
+  }
+  for(const [,font] of css.matchAll(/url\('(\/assets\/fonts\/[^']+)'\)/g)) files.push(font);
+  for(const file of files) {
+    assert.ok(worker.includes(JSON.stringify(file)),file);
+    assert.ok((html+css+viewer).includes(file.split('/').pop()),file);
+  }
 });
 
 test('the Moria reading page offers a direct link to the regional map', async () => {
@@ -98,6 +149,17 @@ test('history restores the viewed place, centre and zoom after visiting another 
   const phone=restoreView(saved,390,500);
   assert.ok(Math.abs(phone.scale/fitCamera(390,500).scale-3)<1e-9);
   assert.equal(restoreView({zoom:NaN},900,600),null);
+});
+
+test('a panned view at maximum zoom survives fractional fit scales', async () => {
+  const {captureView,restoreView,fitCamera,zoomCamera,panCamera}=await import('../src/submap-camera.mjs');
+  const size={width:570,height:380};
+  const zoomed=zoomCamera(fitCamera(570,380),6,285,190,570,380);
+  const camera=panCamera(zoomed,65,0,570,380);
+  const saved=captureView(camera,size,'bridge');
+  assert.equal(saved.zoom,6);
+  const restored=restoreView(saved,570,380);
+  for(const key of ['x','y','scale']) assert.ok(Math.abs(restored[key]-camera[key])<1e-9);
 });
 
 test('map names stay within the viewport and do not cover each other or neighbouring pins', async () => {
@@ -118,8 +180,8 @@ test('a zoom command cancels an in-progress drag before changing the camera', as
   const {fitCamera,zoomCamera}=await import('../src/submap-camera.mjs');
   const calls=[];
   const c=vm.createContext({size:{width:900,height:600},camera:fitCamera(900,600),zoomCamera,
-    resetGesture(){calls.push('cancel');},saveHistory(){calls.push('save');},paint(){calls.push('paint');}});
-  vm.runInContext(source.slice(source.indexOf('function zoom('),source.indexOf("document.querySelector('#zoom-in').onclick")),c);
+    resetGesture(){calls.push('cancel');},storeMotion(){calls.push('save');},paint(){calls.push('paint');}});
+  vm.runInContext(source.slice(source.indexOf('function zoom('),source.indexOf("$('#zoom-in').onclick")),c);
   c.zoom(2);
   assert.deepEqual(calls,['cancel','save','paint']);
   assert.equal(c.camera.scale,1.2);

@@ -18,7 +18,9 @@ export function zoomCamera(camera, factor, x, y, width, height) {
 }
 
 export function captureView(camera, size, place) {
-  return {place, zoom:camera.scale/fitCamera(size.width,size.height).scale,
+  // Dividing a clamped scale by the fit scale can round just above 6.
+  const ratio=camera.scale/fitCamera(size.width,size.height).scale;
+  return {place, zoom:Math.min(6,Math.max(1,ratio)),
     x:(size.width/2-camera.x)/camera.scale, y:(size.height/2-camera.y)/camera.scale};
 }
 export function restoreView(view, width, height) {
@@ -28,12 +30,12 @@ export function restoreView(view, width, height) {
 }
 export function layoutLabels(points, width, height, selected, protectedArt = []) {
   const overlaps=(a,b)=>a.x<b.x+b.width+3&&a.x+a.width+3>b.x&&a.y<b.y+b.height+3&&a.y+a.height+3>b.y;
-  const markers=points.map(p=>({x:p.x-13,y:p.y-13,width:26,height:26}));
+  const markers=points.map(p=>({x:p.x-17,y:p.y-17,width:34,height:34}));
   const placed=[];
   for(const p of [...points].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))) {
     const candidates=[
-      [p.x-p.width/2,p.y-20-p.height],[p.x+20,p.y-p.height/2],
-      [p.x-p.width/2,p.y+20],[p.x-20-p.width,p.y-p.height/2],
+      [p.x-p.width/2,p.y-23-p.height],[p.x+23,p.y-p.height/2],
+      [p.x-p.width/2,p.y+23],[p.x-23-p.width,p.y-p.height/2],
     ];
     if(p.side==='below')candidates.unshift(candidates.splice(2,1)[0]);
     for(const [x,y] of candidates){
@@ -46,9 +48,9 @@ export function layoutLabels(points, width, height, selected, protectedArt = [])
 }
 
 // Frame the drawing belonging to a landmark, independently of its index marker.
-export function landmarkCamera(bounds, width, height) {
+export function landmarkCamera(bounds, width, height, limit = Infinity) {
   const fit=fitCamera(width,height);
   if(!bounds || ![bounds.x,bounds.y,bounds.width,bounds.height].every(Number.isFinite) || bounds.width<=0 || bounds.height<=0)return fit;
-  const scale=Math.max(fit.scale,Math.min(fit.scale*6,(width-40)/bounds.width,(height-40)/bounds.height));
+  const scale=Math.max(fit.scale,Math.min(limit,fit.scale*6,(width-40)/bounds.width,(height-40)/bounds.height));
   return panCamera({scale,x:width/2-(bounds.x+bounds.width/2)*scale,y:height/2-(bounds.y+bounds.height/2)*scale},0,0,width,height);
 }

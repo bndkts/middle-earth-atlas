@@ -1,87 +1,185 @@
-import { WIDTH, HEIGHT, fitCamera, panCamera, zoomCamera, captureView, restoreView, layoutLabels, landmarkCamera } from './submap-camera.mjs?v=moria-8';
+import {
+  fitCamera, panCamera, zoomCamera, captureView, restoreView, layoutLabels, landmarkCamera
+} from './submap-camera.mjs?v=moria-9';
 
-const viewport = document.querySelector('#map-viewport');
-const plate = document.querySelector('#map-plate');
-const articles = [...document.querySelectorAll('.place-notes article')];
-const index = [...document.querySelectorAll('.place-index a')];
-const pins = document.querySelector('#map-pins');
-const leaders=document.createElementNS('http://www.w3.org/2000/svg','svg');
-leaders.id='map-leaders';leaders.setAttribute('aria-hidden','true');pins.before(leaders);
-const artBounds=[{x:634,y:332,width:327,height:86},{x:995,y:298,width:96,height:58},{x:933,y:531,width:235,height:77},{x:1100,y:495,width:195,height:115},{x:632,y:807,width:476,height:127},{x:310,y:597,width:192,height:45}];
-const boundsOf=article=>{const [x,y,width,height]=article.dataset.bounds.split(' ').map(Number);return {x,y,width,height};};
-const status = document.querySelector('#map-status');
-const controls = document.querySelector('.map-controls');
-// Keep the static index first for readers without JavaScript.
-document.querySelector('.place-notes').after(document.querySelector('.place-index'));
-let size, camera, frame = null, selected = null;
+const $ = selector => document.querySelector(selector);
+const viewport = $('#map-viewport');
+const plate = $('#map-plate');
+const pins = $('#map-pins');
+const leaders = $('#map-leaders');
+const index = $('.place-index');
+const picker = $('#place-picker');
+const status = $('#map-status');
+const menu = $('.map-menu');
+const expand = $('#expand-map');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let size, camera, selected = null, frame = null;
+let edition = 'illustration', highlighted = null;
+let namesVisible = false, pinsVisible = true;
+// Keep the last intentional pan/zoom separately. A temporary letterbox after
+// rotation or expansion can force the visible centre away from that point.
+let manualView = null, historyTimer;
 const pointers = new Map();
 let gesture = null, moved = false, downPin = null;
-let labelPreference = null;
-const picker = document.querySelector('#place-picker');
-const overview = document.querySelector('#map-overview');
-const nameMetrics = new Map();
-const textMeasure = document.createElement('canvas').getContext('2d');
-textMeasure.font = '11px Georgia';
 
-for (const [i, article] of articles.entries()) {
-  const pin = document.createElement('button');
-  pin.className = 'map-pin'; pin.dataset.place = article.id;
-  const [pinX,pinY]=article.dataset.pin.split(' ').map(Number);
-  pin.dataset.x=pinX;pin.dataset.y=pinY;
-  const leader=document.createElementNS(leaders.namespaceURI,'line');leader.dataset.place=article.id;leaders.append(leader);
-  nameMetrics.set(article.id, {width:Math.ceil(textMeasure.measureText(article.dataset.label).width)+16,height:23,side:article.dataset.labelSide});
-  const option=document.createElement('option');option.value=article.id;option.textContent=String(i+1).padStart(2,'0')+' · '+article.dataset.label;picker.append(option);
-  pin.setAttribute('aria-label', `Explore ${article.querySelector('h3').textContent}`);
-  pin.setAttribute('aria-pressed', 'false');
-  pin.setAttribute('aria-controls', article.id);
-  const number = document.createElement('span'); number.className = 'pin-number'; number.textContent = String(i+1).padStart(2,'0');
-  const label = document.createElement('span'); label.className = 'pin-label'; label.textContent = article.dataset.label;
-  pin.append(number,label); pins.append(pin);
-  // Pointer selection is handled on release, so dragging a pin never opens it.
-  pin.addEventListener('click', e => { if (e.detail === 0) choose(article.id,{center:true,focus:true}); });
-  pin.addEventListener('focus', () => {
-    if (pointers.size) return;
-    const x=+pin.dataset.x,y=+pin.dataset.y;
-    if (x*camera.scale+camera.x < 25 || x*camera.scale+camera.x > size.width-25 || y*camera.scale+camera.y < 45 || y*camera.scale+camera.y > size.height-25) {
-      camera = panCamera({...camera, x:size.width/2-x*camera.scale, y:size.height/2-y*camera.scale},0,0,size.width,size.height); paint();
-    }
-  });
+function geometry(pin, target, bounds) {
+  const [x,y] = pin.split(' ').map(Number);
+  const [tx,ty] = target.split(' ').map(Number);
+  const [left,top,width,height] = bounds.split(' ').map(Number);
+  return {x,y,tx,ty,bounds:{x:left,y:top,width,height}};
 }
+
+// The static articles are also the source of the two registration points,
+// camera frames and accessible names. Keep the two plates independent.
+const places = [...document.querySelectorAll('.place-notes article')].map((article, i) => {
+  const {id, dataset:d} = article;
+  const title = article.querySelector('h3').textContent;
+  const link = index.querySelector(`a[href="#${id}"]`);
+  const pin = document.createElement('button');
+  pin.className = 'map-pin';
+  pin.dataset.place = id;
+  pin.setAttribute('aria-label', 'Explore ' + title);
+  pin.setAttribute('aria-controls', id);
+  const number = document.createElement('span');
+  number.className = 'pin-number';
+  number.textContent = i+1;
+  const name = document.createElement('span');
+  name.className = 'pin-label';
+  name.textContent = d.label;
+  pin.append(number,name);
+  pins.append(pin);
+  const leader = document.createElementNS(leaders.namespaceURI,'line');
+  leaders.append(leader);
+  picker.add(new Option(`${i+1} · ${d.label}`, id));
+
+  // Measure labels together after fonts load, never during a gesture.
+  const place = {
+    id, title, article, link, pin, name, leader, side:d.labelSide,
+    illustration:geometry(d.artPin,d.artTarget,d.artBounds),
+    survey:geometry(d.pin,d.target,d.bounds)
+  };
+  for (const control of [pin,link]) {
+    const highlight = () => { if (!pointers.size) emphasize(place); };
+    const clear = () => { if (highlighted === place) emphasize(null); };
+    control.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') highlight(); });
+    control.addEventListener('pointerleave', clear);
+    control.addEventListener('focus', highlight);
+    control.addEventListener('blur', clear);
+  }
+  // Pointer selection is handled on release so dragging a pin never opens it.
+  pin.addEventListener('click', e => {
+    if (e.detail === 0) choose(id,{focus:true});
+  });
+  link.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    choose(id,{focus:e.detail === 0});
+  });
+  return place;
+});
+
+function measureNames() {
+  const canvas = document.createElement('canvas').getContext('2d');
+  if (canvas) canvas.font = '16px Fell, Georgia, serif';
+  for (const p of places) {
+    p.width = Math.ceil(canvas?.measureText(p.name.textContent).width ?? p.name.textContent.length*10)+23;
+    p.height = 30;
+  }
+}
+function emphasize(place) {
+  for (const p of places) {
+    p.pin.classList.toggle('emphasis',p===place);
+    p.link.classList.toggle('emphasis',p===place);
+  }
+  highlighted = place;
+  paint();
+}
+
+// Reserve particularly small details such as the bridge figures and the tomb.
+const protectedScenes = {
+  illustration:[[100,417,59,86],[404,211,405,159],[852,287,125,75],[1060,378,170,86],[1335,358,81,104],[730,5,72,177]],
+  survey:[[634,332,327,86],[995,298,96,58],[933,531,235,77],[1100,495,195,115],[632,807,476,127],[310,597,192,45]]
+};
+function drawPins(ratio) {
+  if (!pinsVisible) return;
+  const {width,height} = size;
+  const {x:ox,y:oy,scale} = camera;
+  const points = [];
+  for (const p of places) {
+    const a = p[edition];
+    const x = ox+a.x*scale, y = oy+a.y*scale;
+    p.pin.hidden = x<15 || x>width-15 || y<15 || y>height-15;
+    p.name.hidden = true;
+    p.leader.style.display = p.pin.hidden ? 'none' : '';
+    if (p.pin.hidden) continue;
+    p.pin.style.transform = `translate(${x-22}px,${y-22}px)`;
+    p.leader.setAttribute('x1',x);
+    p.leader.setAttribute('y1',y);
+    p.leader.setAttribute('x2',ox+a.tx*scale);
+    p.leader.setAttribute('y2',oy+a.ty*scale);
+    points.push({id:p.id,x,y,width:p.width,height:p.height,side:p.side});
+  }
+  if (!namesVisible && !highlighted) return;
+  const protect = protectedScenes[edition].map(([x,y,w,h])=>({
+    x:ox+x*scale,y:oy+y*scale,width:w*scale,height:h*scale
+  }));
+  const labels = layoutLabels(points,width,height,highlighted?.id || selected?.id,protect);
+  for (const label of labels) {
+    const place = places.find(p=>p.id === label.id);
+    if (place !== highlighted && (!namesVisible || (ratio>2.2 && selected && selected!==place))) continue;
+    const point = points.find(p=>p.id === label.id);
+    place.name.hidden = false;
+    place.name.style.left = (label.x-point.x+22)+'px';
+    place.name.style.top = (label.y-point.y+22)+'px';
+  }
+}
+
 function paint() {
-  if (frame != null) return;
+  if (frame !== null) return;
   frame = requestAnimationFrame(() => {
     frame = null;
     plate.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`;
-    const ratio = camera.scale / fitCamera(size.width,size.height).scale;
-    // Changing the mobile layout during a pinch would cancel its captured pointers.
-    if(!pointers.size)document.body.classList.toggle('overview-fit',ratio<1.01);
-    const points=[];
-    for(const pin of pins.children){
-      const x=+pin.dataset.x*camera.scale+camera.x,y=+pin.dataset.y*camera.scale+camera.y;
-      pin.hidden=x<12||x>size.width-12||y<12||y>size.height-12;
-      const article=articles.find(a=>a.id===pin.dataset.place);
-      const leader=leaders.querySelector(`[data-place="${article.id}"]`);
-      leader.style.display=pin.hidden?'none':'';
-      const [targetX,targetY]=article.dataset.target.split(' ').map(Number);
-      const tx=targetX*camera.scale+camera.x,ty=targetY*camera.scale+camera.y;
-      const length=Math.max(1,Math.hypot(tx-x,ty-y));
-      for(const [key,value]of Object.entries({x1:x+(tx-x)/length*10,y1:y+(ty-y)/length*10,x2:tx,y2:ty}))leader.setAttribute(key,value);
-      leader.classList.toggle('selected',article.id===selected);
-      pin.style.transform=`translate(${x-22}px,${y-22}px)`;
-      pin.querySelector('.pin-label').hidden=true;
-      if(!pin.hidden)points.push({id:pin.dataset.place,x,y,...nameMetrics.get(pin.dataset.place)});
-    }
-    for(const label of layoutLabels(points,size.width,size.height,selected,artBounds.map(b=>({x:b.x*camera.scale+camera.x,y:b.y*camera.scale+camera.y,width:b.width*camera.scale,height:b.height*camera.scale})))){
-      if(ratio>2.2&&selected&&label.id!==selected)continue;
-      const pin=pins.querySelector(`[data-place="${label.id}"]`),point=points.find(p=>p.id===label.id),name=pin.querySelector('.pin-label');
-      name.hidden=false;name.style.left=`${label.x-point.x+22}px`;name.style.top=`${label.y-point.y+22}px`;
-    }
-    document.querySelector('#zoom-level').textContent = `${Math.round(ratio*100)}%`;
-    document.querySelector('#zoom-out').disabled = ratio <= 1.001;
-    document.querySelector('#zoom-in').disabled = ratio >= 5.999;
+    const ratio = camera.scale/fitCamera(size.width,size.height).scale;
+    drawPins(ratio);
+    $('#zoom-level').textContent = Math.round(ratio*100)+'%';
+    $('#zoom-out').disabled = ratio <= 1.001;
+    $('#zoom-in').disabled = ratio >= 5.999;
   });
 }
+
+let flight = null;
+function stopFlight() {
+  if (flight === null) return;
+  cancelAnimationFrame(flight);
+  flight = null;
+  camera = framePlace();
+  paint();
+}
+function framePlace() {
+  if (!selected) return fitCamera(size.width,size.height);
+  const bounds = selected[edition].bounds;
+  // The ink drawing can be enlarged freely. Leave some context around
+  // the painted scenes instead of stretching a tiny crop over a large screen.
+  const limit = edition==='survey' ? Infinity : 1.7;
+  return landmarkCamera(bounds,size.width,size.height,limit);
+}
+function travel(target) {
+  stopFlight();
+  if (reducedMotion.matches) { camera = target; paint(); return; }
+  const start = camera, time = performance.now();
+  function step(now) {
+    const t = Math.min(1,Math.max(0,(now-time)/380));
+    const mix = t*t*(3-2*t);
+    for (const k of ['x','y','scale']) camera[k] = start[k]+(target[k]-start[k])*mix;
+    paint();
+    flight = t<1 ? requestAnimationFrame(step) : null;
+  }
+  camera = {...start};
+  flight = requestAnimationFrame(step);
+}
+
 function resetGesture() {
+  stopFlight();
   const ids = [...pointers.keys()];
   pointers.clear(); gesture = null; moved = true; downPin = null;
   viewport.classList.remove('dragging');
@@ -92,70 +190,132 @@ function measure() {
   const next = {width:rect.width,height:rect.height,left:rect.left,top:rect.top};
   if (!next.width || !next.height) return;
   if (!size || size.width !== next.width || size.height !== next.height) {
+    if (pointers.size && moved) saveHistory();
     resetGesture();
-    // Keep the viewed illustration point and relative zoom through rotation.
-    const fit = fitCamera(next.width,next.height);
-    if (camera && size) {
-      const ratio = camera.scale/fitCamera(size.width,size.height).scale;
-      const x = (size.width/2-camera.x)/camera.scale, y = (size.height/2-camera.y)/camera.scale;
-      camera = panCamera({scale:fit.scale*ratio,x:next.width/2-x*fit.scale*ratio,y:next.height/2-y*fit.scale*ratio},0,0,next.width,next.height);
-    } else camera = fit;
     size = next;
-    if(labelPreference===null){
-      const show=next.width>700;
-      pins.classList.toggle('labels-hidden',!show);
-      document.querySelector('#toggle-labels').setAttribute('aria-pressed',String(show));
-    }
+    camera = restoreView(manualView,size.width,size.height) || framePlace();
     paint();
   } else size = next;
 }
+function currentView(view = camera) {
+  return {...captureView(view,size,selected?.id || null), edition, framed:!manualView};
+}
 function saveHistory() {
-  history.replaceState({submap:captureView(camera,size,selected)},'');
+  clearTimeout(historyTimer);
+  historyTimer = null;
+  history.replaceState({submap:manualView || currentView()},'');
 }
-function choose(id, {write = true, center = false, focus = false} = {}) {
-  resetGesture();
-  const article=articles.find(item=>item.id===id);
-  if(write)saveHistory();
-  selected=article?.id || null;
-  overview.hidden=!!article;
-  for(const item of articles)item.hidden=item!==article;
-  picker.value=selected || '';
-  for(const a of index){if(a.hash==='#'+selected)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');}
-  for(const pin of pins.children)pin.setAttribute('aria-pressed',String(pin.dataset.place===selected));
-  if(center && article){
-    camera=landmarkCamera(boundsOf(article),size.width,size.height);
-  } else if(center)camera=fitCamera(size.width,size.height);
-  if(write){
-    const hash=selected?'#'+selected:location.pathname;
-    if(location.hash!==(selected?'#'+selected:''))history.pushState({submap:captureView(camera,size,selected)},'',hash);
-    else saveHistory();
+function storeMotion(repeating) {
+  recordCamera();
+  // Trackpad bursts and held keys can exceed WebKit's history update rate.
+  if (!repeating) return saveHistory();
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(saveHistory,120);
+}
+function recordCamera() {
+  manualView = {...currentView(),framed:false};
+}
+function setEdition(value) {
+  edition = value === 'survey' ? 'survey' : 'illustration';
+  viewport.classList.toggle('survey',edition==='survey');
+  for (const button of document.querySelectorAll('[data-plate]')) {
+    const active = button.dataset.plate===edition;
+    button.setAttribute('aria-pressed',String(active));
+    document.getElementById(button.dataset.plate).hidden = !active;
   }
-  // The description sits above the index; selection remains visible even after
-  // scrolling through a long source note. Keyboard selection focuses the heading.
-  document.querySelector('#gazetteer').scrollTop=0;
-  status.textContent=article?`Selected ${article.querySelector('h3').textContent}.`:'Showing the whole map.';
-  if(focus && article){const heading=article.querySelector('h3');heading.tabIndex=-1;heading.focus({preventScroll:true});}
+}
+function choose(id, {write=true, focus=false, view=null}={}) {
+  const previous = selected;
+  if (write && (historyTimer || (pointers.size && moved))) saveHistory();
+  resetGesture();
+  emphasize(null);
+  selected = places.find(p=>p.id===id) || null;
+  if (view) setEdition(view.edition);
+  $('#map-overview').hidden = index.hidden = !!selected;
+  $('#browsing').hidden = !selected;
+  picker.value = selected?.id || '';
+  for (const p of places) {
+    p.article.hidden = p!==selected;
+    p.pin.setAttribute('aria-pressed',String(p===selected));
+  }
+  const restored = !view?.framed && restoreView(view,size.width,size.height);
+  manualView = restored ? view : null;
+  const target = restored || framePlace();
+  if (write) {
+    const hash = selected ? '#'+selected.id : '';
+    const url = location.pathname+location.search+hash;
+    const state = {submap:currentView(target)};
+    if (location.hash!==hash) history.pushState(state,'',url);
+    else history.replaceState(state,'',url);
+    travel(target);
+  } else { camera = target; paint(); }
+
+  $('.survey-notes').open = false;
+  $('#gazetteer').scrollTop = 0;
+  if (window.scrollY) window.scrollTo(0,0);
+  status.textContent = selected ? 'Selected '+selected.title+'.' : 'Showing the whole map.';
+  if (focus) {
+    const heading = selected ? selected.article.querySelector('h3') : previous?.link;
+    if (document.body.classList.contains('map-expanded')) viewport.focus({preventScroll:true});
+    else heading?.focus();
+  }
+}
+function restoreSelection(state) {
+  clearTimeout(historyTimer);
+  historyTimer = null;
+  const id = location.hash.slice(1);
+  const view = state?.submap;
+  choose(id,{write:false,view:view?.place===(id || null) ? view : null});
+}
+window.addEventListener('popstate',e => restoreSelection(e.state));
+for (const button of document.querySelectorAll('[data-plate]')) {
+  button.onclick = () => {
+    if (button.dataset.plate===edition) return;
+    resetGesture();
+    setEdition(button.dataset.plate);
+    if (selected) {
+      manualView = null;
+      camera = framePlace();
+    } else if (manualView) recordCamera();
+    saveHistory();
+    paint();
+  };
+}
+picker.addEventListener('change',()=>choose(picker.value));
+$('#show-index').onclick = e => choose(null,{focus:e.detail===0});
+function stepPlace(delta) {
+  const i = (places.indexOf(selected)+delta+places.length)%places.length;
+  choose(places[i].id);
+}
+$('#previous').onclick = () => stepPlace(-1);
+$('#next').onclick = () => stepPlace(1);
+function zoom(factor, x=size.width/2, y=size.height/2, repeating=false) {
+  resetGesture();
+  camera = zoomCamera(camera,factor,x,y,size.width,size.height);
+  storeMotion(repeating);
   paint();
 }
-for(const link of index)link.addEventListener('click',e=>{e.preventDefault();choose(link.hash.slice(1),{center:true,focus:e.detail===0});});
-picker.addEventListener('change',()=>choose(picker.value,{center:true}));
-window.addEventListener('popstate',e=>{
-  resetGesture();
-  choose(location.hash.slice(1),{write:false,center:!e.state?.submap});
-  camera=restoreView(e.state?.submap,size.width,size.height)||camera;
+$('#zoom-in').onclick = () => zoom(1.4);
+$('#zoom-out').onclick = () => zoom(1/1.4);
+$('#fit-map').onclick = () => choose(null);
+function updateTools() {
+  pins.hidden = !pinsVisible;
+  leaders.style.display = pinsVisible ? '' : 'none';
+  $('#toggle-labels').setAttribute('aria-pressed',String(namesVisible));
+  $('#toggle-labels').title = (namesVisible?'Hide':'Show')+' place names';
+  $('#toggle-pins').setAttribute('aria-pressed',String(pinsVisible));
+  $('#toggle-pins').title = (pinsVisible?'Hide':'Show')+' markers';
   paint();
-});
-function zoom(factor, x=size.width/2, y=size.height/2) {
-  resetGesture();
-  camera = zoomCamera(camera,factor,x,y,size.width,size.height); saveHistory(); paint();
 }
-document.querySelector('#zoom-in').onclick = () => zoom(1.4);
-document.querySelector('#zoom-out').onclick = () => zoom(1/1.4);
-document.querySelector('#fit-map').onclick = () => {resetGesture();camera=fitCamera(size.width,size.height);saveHistory();paint();};
-document.querySelector('#toggle-labels').onclick = e => {
-  const hidden = pins.classList.toggle('labels-hidden');
-  labelPreference=!hidden;
-  e.currentTarget.setAttribute('aria-pressed',String(!hidden));
+$('#toggle-labels').onclick = () => {
+  namesVisible = !namesVisible;
+  pinsVisible = true;
+  updateTools();
+};
+$('#toggle-pins').onclick = () => {
+  pinsVisible = !pinsVisible;
+  if (!pinsVisible) namesVisible = false;
+  updateTools();
 };
 function beginGesture() {
   const points = [...pointers.values()];
@@ -167,7 +327,7 @@ function beginGesture() {
 }
 viewport.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  measure();
+  stopFlight(); measure();
   pointers.set(e.pointerId,{x:e.clientX-size.left,y:e.clientY-size.top});
   viewport.setPointerCapture(e.pointerId);
   if (pointers.size === 1) { moved = false; downPin = e.target.closest('.map-pin'); }
@@ -187,16 +347,24 @@ viewport.addEventListener('pointermove', e => {
     if (Math.hypot(dx,dy)>4) moved=true;
     if (moved) camera=panCamera(gesture.camera,dx,dy,size.width,size.height);
   }
-  if (moved) {viewport.classList.add('dragging');paint();}
+  if (moved) {
+    recordCamera();
+    viewport.classList.add('dragging');
+    paint();
+  }
 });
+function cancelGesture() {
+  if (pointers.size && moved) saveHistory();
+  resetGesture();
+}
 function release(e) {
   if (!pointers.has(e.pointerId)) return;
-  if (e.type !== 'pointerup') {resetGesture();return;}
+  if (e.type !== 'pointerup') {cancelGesture();return;}
   pointers.delete(e.pointerId);
   if (viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
   if (!pointers.size) {
     viewport.classList.remove('dragging');
-    if (!moved && downPin) choose(downPin.dataset.place,{center:true});
+    if (!moved && downPin) { choose(downPin.dataset.place); return; }
     downPin = null;
     saveHistory();
   } else moved = true;
@@ -204,40 +372,53 @@ function release(e) {
   paint();
 }
 for (const type of ['pointerup','pointercancel','lostpointercapture']) viewport.addEventListener(type,release);
-window.addEventListener('blur',resetGesture);
-document.addEventListener('visibilitychange',() => {if(document.hidden) resetGesture();});
+window.addEventListener('blur',cancelGesture);
+document.addEventListener('visibilitychange',() => {if(document.hidden) cancelGesture();});
 viewport.addEventListener('wheel',e => {
   // A normal wheel scroll still scrolls the page on mobile-sized layouts.
   if (window.innerWidth <= 700 && !e.ctrlKey && !e.metaKey) return;
-  e.preventDefault(); measure(); resetGesture();
-  zoom(Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*0.008),e.clientX-size.left,e.clientY-size.top);
+  e.preventDefault(); measure();
+  zoom(Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*0.008),e.clientX-size.left,e.clientY-size.top,true);
 },{passive:false});
 viewport.addEventListener('keydown',e => {
   if (e.target !== viewport) return;
   const arrows = {ArrowLeft:[65,0],ArrowRight:[-65,0],ArrowUp:[0,65],ArrowDown:[0,-65]};
-  if (arrows[e.key]) {e.preventDefault();resetGesture();camera=panCamera(camera,...arrows[e.key],size.width,size.height);saveHistory();paint();}
-  else if (e.key==='+' || e.key==='=') {e.preventDefault();zoom(1.4);}
-  else if (e.key==='-') {e.preventDefault();zoom(1/1.4);}
-  else if (e.key==='0' || e.key==='Home') {e.preventDefault();resetGesture();camera=fitCamera(size.width,size.height);saveHistory();paint();}
+  if (arrows[e.key]) {
+    e.preventDefault();
+    resetGesture();
+    camera = panCamera(camera,...arrows[e.key],size.width,size.height);
+    storeMotion(e.repeat);
+    paint();
+  }
+  else if (e.key==='+' || e.key==='=') {e.preventDefault();zoom(1.4,undefined,undefined,e.repeat);}
+  else if (e.key==='-') {e.preventDefault();zoom(1/1.4,undefined,undefined,e.repeat);}
+  else if (e.key==='0' || e.key==='Home') {e.preventDefault();choose(null);}
 });
-const expand=document.querySelector('#expand-map');
-function expandMap(on){
+function expandMap(on) {
   resetGesture();
   document.body.classList.toggle('map-expanded',on);
   expand.setAttribute('aria-expanded',String(on));
-  expand.querySelector('.expand-label').textContent=on?'Close':'Expand';
-  expand.setAttribute('aria-label',on?'Exit expanded map':'Expand map');
+  expand.querySelector('.expand-label').textContent = on?'Close':'Expand';
+  expand.title = on?'Exit expanded map':'Expand map';
+  expand.setAttribute('aria-label',expand.title);
+  expand.querySelector('use').setAttribute('href',on?'#shrink':'#expand');
 }
-expand.onclick=()=>expandMap(!document.body.classList.contains('map-expanded'));
-const menu = document.querySelector('.map-menu');
-document.addEventListener('keydown',e => {if(e.key==='Escape' && document.body.classList.contains('map-expanded')){expandMap(false);expand.focus();}if(e.key==='Escape' && menu.open){menu.open=false;menu.querySelector('summary').focus();}});
-document.addEventListener('click',e => {if(!menu.contains(e.target)) menu.open=false;});
+expand.onclick = () => expandMap(!document.body.classList.contains('map-expanded'));
+document.addEventListener('keydown',e => {
+  if (e.key!=='Escape' || e.defaultPrevented) return;
+  if (menu.open) { menu.open=false; menu.querySelector('summary').focus(); }
+  else if (document.body.classList.contains('map-expanded')) { expandMap(false); expand.focus(); }
+  else if (selected && e.target!==picker) choose(null,{focus:true});
+});
+document.addEventListener('click',e => { if (!menu.contains(e.target)) menu.open = false; });
+document.addEventListener('focusin',e => { if (!menu.contains(e.target)) menu.open = false; });
+$('.skip').onclick = e => { e.preventDefault(); $('#gazetteer').focus(); };
+
 document.documentElement.classList.add('enhanced');
-controls.hidden = false;
-document.querySelector('.place-picker').hidden=false;
+$('.map-controls').hidden = false;
+measureNames();
 measure();
-choose(location.hash.slice(1),{write:false,center:!!location.hash});
-camera=restoreView(history.state?.submap,size.width,size.height)||camera;
+restoreSelection(history.state);
 saveHistory();
 new ResizeObserver(measure).observe(viewport);
-document.querySelector('#map-help').textContent = 'Drag to explore · Select a place · Pinch or use + to zoom';
+document.fonts.ready.then(() => { measureNames(); paint(); });

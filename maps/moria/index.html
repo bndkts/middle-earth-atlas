@@ -3,94 +3,215 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eee3cb">
-  <meta name="description" content="Explore Khazad-dûm in an illustrated cross-section: the gates, great halls, mines and hidden depths of Moria. An imaginative dwarven survey in the Middle-earth Atlas.">
+  <meta name="theme-color" content="#122121">
   <title>Moria · The halls of Khazad-dûm — Middle-earth Atlas</title>
+  <meta name="description" content="Explore Moria in two illustrated cross-sections. Follow the Fellowship from the Doors of Durin to the Bridge of Khazad-dûm, then descend into the mines.">
   <link rel="canonical" href="https://atlas.bag-end.eu/maps/moria/">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/src/submap.css?v=moria-8">
-  <script type="module" src="/src/submap.mjs?v=moria-8"></script>
+  <link rel="preload" href="/assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/submap.css?v=moria-9">
+  <script type="module" src="/src/submap.mjs?v=moria-9"></script>
   <script src="/src/offline.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#gazetteer">Skip to the places</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <defs>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1ZM12 6v14"/></symbol>
+      <symbol id="fold" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M3 3l6 6m6 6 6 6m0-18-6 6m-6 6-6 6"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
+      <symbol id="fit" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 8h10v8H7Z"/></symbol>
+      <symbol id="marker" viewBox="0 0 24 24"><path d="M19 10q0 4-7 12-7-8-7-12a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+      <symbol id="star" viewBox="0 0 20 20"><path d="m10 0 1.6 7L17 3l-4 5.4 7 1.6-7 1.6 4 5.4-5.4-4L10 20l-1.6-7L3 17l4-5.4L0 10l7-1.6L3 3l5.4 4Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="corner" viewBox="0 0 52 52">
+        <path d="M1 51V1h50M5 38V5h33M1 23l10-10 10 10-10 10L1 23Zm22-22L13 11l10 10 10-10L23 1Z"/>
+        <path d="m6 11 5-5 5 5-5 5Z" fill="currentColor"/>
+      </symbol>
+    </defs>
+  </svg>
   <header class="topbar">
-    <a class="atlas-brand" href="/" aria-label="Back to Middle-earth Atlas"><span aria-hidden="true">◇</span> MIDDLE-EARTH <span class="brand-light">ATLAS</span></a>
-    <span class="breadcrumb">Regional maps <span aria-hidden="true">/</span> <b>Moria</b></span>
-    <details class="map-menu">
-      <summary><span aria-hidden="true">☰</span> Maps</summary>
-      <nav aria-label="Map selection">
-        <span class="menu-caption">THE ATLAS</span>
-        <a href="/">← Back to Middle-earth</a>
-        <a href="/maps/moria/" aria-current="page">01 &nbsp; Moria <span>Current map</span></a>
-        <a href="/places/moria/">Read the Moria place guide ↗</a>
-      </nav>
-    </details>
+    <a class="atlas-brand" href="/" aria-label="Back to Middle-earth Atlas">
+      <svg class="back" aria-hidden="true"><use href="#arrow"/></svg>
+      <span>Middle-earth <span>Atlas</span></span>
+    </a>
+    <div class="range" aria-hidden="true">
+      <svg viewBox="0 0 124 36">
+        <path d="M1 31h12l8-6 5 1L41 9l8 9L62 3l10 13 3-1 6 6 9-10 12 13 5-1 8 7h8M26 26l6-3 9-14-2 11 5-3 2 4m-9 10L62 3l-7 17 7-4 5 7-1-12 17 20m-4-9 11-11-3 10 5-2 6 7-8-15M42 31l11-12m-5 12 7-8m3-1-3 5m16-6 8 10m-11-7 4 6m14-6-4 4m-49-2-5 5m77-4 5 4"/>
+        <use href="#star" x="14" y="12" width="7" height="7"/><use href="#star" x="106" y="10" width="6" height="6"/>
+      </svg>
+    </div>
+    <div class="nav-links">
+      <a class="guide" href="/places/moria/"><svg aria-hidden="true"><use href="#book"/></svg>Place guide</a>
+      <details class="map-menu">
+        <summary><svg aria-hidden="true"><use href="#fold"/></svg>Maps<svg class="chevron" aria-hidden="true" viewBox="0 0 12 8"><path d="m1 1 5 5 5-5"/></svg></summary>
+        <nav aria-label="Map selection">
+          <a href="/">Middle-earth <span>World map</span></a>
+          <a href="/maps/moria/" aria-current="page">Moria <span>Regional map</span></a>
+          <a href="/places/moria/">Moria place guide <svg aria-hidden="true"><use href="#book"/></svg></a>
+        </nav>
+      </details>
+    </div>
   </header>
-  <section class="map-heading" aria-labelledby="map-title">
-    <div><p class="eyebrow">THE DWARVEN REALMS &nbsp; / &nbsp; PLATE I</p><h1 id="map-title">Khazad-dûm<span>Moria · The realm beneath the mountains</span></h1></div>
-    <div class="survey-seal"><span aria-hidden="true">⟐</span><p>A survey of halls &amp; deeps<small>West–east section · Imagined reconstruction</small></p></div>
-  </section>
   <main class="atlas-layout">
     <section class="map-panel" aria-label="Illustrated map of Moria">
-      <div class="map-caption"><span>W <i>To Eregion</i></span><span class="section-caption">A SECTION THROUGH THE MISTY MOUNTAINS</span><span><i>To Dimrill Dale</i> E</span></div>
-      <div id="map-viewport" tabindex="0" role="region" aria-label="Moria map. Use arrow keys to pan, plus and minus to zoom, and zero to fit the map." aria-describedby="map-help">
-        <div id="map-plate">
-          <img src="/assets/moria-section.svg?v=moria-8" width="3000" height="2000" alt="An antique ink cutaway of Moria beneath the Misty Mountains. West-gate on the left, tiers of pillared halls and winding stairs within the rock, a narrow bridge across the eastern chasm, and mines above a subterranean lake. The Endless Stair rises from the depths to a summit tower. Small ink figures show Orc patrols, a cave troll, a drummer, and Gandalf facing the Balrog at the bridge." fetchpriority="high" draggable="false">
+      <div class="stage">
+        <div class="mount">
+          <div id="map-viewport" tabindex="0" role="region" aria-label="Moria map" aria-describedby="map-help">
+            <div id="map-plate">
+              <img id="illustration" src="/assets/moria.webp?v=moria-9" width="1536" height="1024" alt="Moria in cross-section. From a lake on the left, steps rise to a vaulted golden hall. A spiral stair climbs to the summit. On the right a fiery Balrog faces Gandalf above the chasm, just before the East-gate. Far below, waterfalls spill into a blue cavern." fetchpriority="high" draggable="false">
+              <img id="survey" src="/assets/moria-section.svg?v=moria-9" width="3000" height="2000" alt="A cutaway in ink showing the route from the western doors to the halls, the bridge and the East-gate. A shaft connects the tower to the underground lake. Ladders link the mine workings below the forges." hidden draggable="false">
+            </div>
+            <svg id="map-leaders" aria-hidden="true"></svg>
+            <div id="map-pins"></div>
+          </div>
+          <svg class="corner" aria-hidden="true"><use href="#corner"/></svg>
+          <svg class="corner" aria-hidden="true"><use href="#corner"/></svg>
+          <svg class="corner" aria-hidden="true"><use href="#corner"/></svg>
+          <svg class="corner" aria-hidden="true"><use href="#corner"/></svg>
         </div>
-        <div id="map-pins"></div>
       </div>
       <div class="map-controls" hidden>
-        <button id="expand-map" aria-label="Expand map" aria-expanded="false"><span aria-hidden="true">⛶</span><span class="expand-label">Expand</span></button><span class="control-divider"></span><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level" aria-label="Map zoom">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><span class="control-divider"></span><button id="fit-map" aria-label="Fit the whole map"><span>Whole map</span></button><span class="control-divider"></span><button id="toggle-labels" aria-pressed="true">Labels</button>
+        <div class="editions" role="group" aria-label="Map style">
+          <button data-plate="illustration" aria-pressed="true" title="Painted cross-section">Illustration</button>
+          <button data-plate="survey" aria-pressed="false" title="Ink drawing of passages and stairs">Survey</button>
+        </div>
+        <div class="zoom">
+          <button id="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <output id="zoom-level" aria-label="Map zoom">100%</output>
+          <button id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+          <button id="fit-map" aria-label="Fit the whole map" title="Whole map (0)"><svg aria-hidden="true"><use href="#fit"/></svg></button>
+        </div>
+        <div class="tools">
+          <button id="toggle-labels" aria-label="Place names" aria-pressed="false" title="Show place names"><span aria-hidden="true">Aa</span></button>
+          <button id="toggle-pins" aria-label="Map markers" aria-pressed="true" title="Hide markers"><svg aria-hidden="true"><use href="#marker"/></svg></button>
+          <button id="expand-map" aria-label="Expand map" aria-expanded="false" title="Expand map"><svg aria-hidden="true"><use href="#expand"/></svg><span class="expand-label">Expand</span></button>
+        </div>
       </div>
-      <div class="map-footer"><p id="map-help">Explore the halls using the numbered index.</p><span>ILLUSTRATIVE · NOT TO SCALE</span></div>
+      <noscript><p><a href="/assets/moria-section.svg?v=moria-9">View the ink survey of Moria →</a></p></noscript>
+      <p class="sr-only" id="map-help">Use arrow keys to pan, plus and minus to zoom, and zero to see the whole map. Select a numbered place to read about it.</p>
     </section>
     <aside id="gazetteer" aria-label="Index of halls and landmarks" tabindex="-1">
-      <div class="index-heading"><span class="eyebrow">WITHIN THE MOUNTAIN</span><h2>Halls &amp; hidden depths</h2><p>Follow the stone. Discover what lies beneath.</p></div>
+      <div id="map-overview">
+        <div class="crest" aria-hidden="true">
+          <svg viewBox="0 0 120 62">
+            <g fill="currentColor" stroke="none">
+              <use href="#star" x="54" y="0" width="12" height="12"/>
+              <use href="#star" x="39" y="5" width="9" height="9"/><use href="#star" x="72" y="5" width="9" height="9"/>
+              <use href="#star" x="26" y="12" width="8" height="8"/><use href="#star" x="86" y="12" width="8" height="8"/>
+              <use href="#star" x="15" y="22" width="7" height="7"/><use href="#star" x="98" y="22" width="7" height="7"/>
+            </g>
+            <path d="m29 24 16 11 1-14 8 11 6-16 6 16 8-11 1 14 16-11-9 23H38Zm6 6 9 13h32l9-13M46 35l4 4 5-5 5 6 5-6 5 5 4-4M38 51h44m-43 4h42m-47-8h-8l-5-5-5 5 5 5 5-5m60 0h8l5-5 5 5-5 5-5-5M0 47h16m88 0h16"/>
+          </svg>
+        </div>
+        <h1>Moria</h1>
+        <p class="subtitle">Khazad-dûm</p>
+        <h2 class="rule">Halls &amp; deeps</h2>
+      </div>
       <nav class="place-index" aria-label="Moria landmarks">
-        <a href="#west-gate"><span>01</span> The Doors of Durin <i>↗</i></a>
-        <a href="#great-hall"><span>02</span> The Twenty-first Hall <i>↗</i></a>
-        <a href="#mazarbul"><span>03</span> Chamber of Mazarbul <i>↗</i></a>
-        <a href="#second-hall"><span>04</span> The Second Hall <i>↗</i></a>
-        <a href="#bridge"><span>05</span> The Bridge of Khazad-dûm <i>↗</i></a>
-        <a href="#east-gate"><span>06</span> The East-gate <i>↗</i></a>
-        <a href="#mines"><span>07</span> The Mithril Mines <i>↗</i></a>
-        <a href="#endless-stair"><span>08</span> The Endless Stair <i>↗</i></a>
-        <a href="#deep-water"><span>09</span> The Deep Places <i>↗</i></a>
+        <a href="#west-gate"><span>1</span>Doors of Durin</a>
+        <a href="#great-hall"><span>2</span>Twenty-first Hall</a>
+        <a href="#mazarbul"><span>3</span>Chamber of Mazarbul</a>
+        <a href="#second-hall"><span>4</span>Second Hall</a>
+        <a href="#bridge"><span>5</span>Bridge of Khazad-dûm</a>
+        <a href="#east-gate"><span>6</span>East-gate</a>
+        <a href="#mines"><span>7</span>Mithril Mines</a>
+        <a href="#endless-stair"><span>8</span>Endless Stair</a>
+        <a href="#deep-water"><span>9</span>Deep Places</a>
       </nav>
-      <label class="place-picker" hidden>Explore a place<select id="place-picker"><option value="">Whole map</option></select></label>
-      <div id="map-overview"><p class="eyebrow">A KINGDOM CARVED IN STONE</p><h3>From gate to deepest hall</h3><p>Trace the western passages, wander the pillared halls, and descend beneath the roots of the mountains.</p><p class="overview-hint">Select a numbered place to look closer.</p></div>
+      <div id="browsing" hidden>
+        <button id="show-index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m0 7H4m0 7h1M9 5h12M9 12h12M9 19h12"/></svg>All places</button>
+        <label class="sr-only" for="place-picker">Explore a place</label>
+        <select id="place-picker"><option value="">All places</option></select>
+        <button id="previous" aria-label="Previous place"><svg class="back" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button id="next" aria-label="Next place"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
       <div class="place-notes">
-        <article id="west-gate" data-x="10" data-y="51" data-label="Doors of Durin" data-pin="126 475" data-bounds="65 466 155 118" data-target="143 483">
-          <p class="eyebrow">01 &nbsp; / &nbsp; THE WESTERN THRESHOLD</p><h3>The Doors of Durin</h3><p>The western entrance opens toward Eregion. Narvi made the doors; Celebrimbor traced their signs in ithildin. Beyond this quiet threshold, the passages climb into the mountain.</p><a href="https://tolkiengateway.net/wiki/Doors_of_Durin">Read the lore ↗</a>
+        <article id="west-gate" data-label="Doors of Durin" data-pin="110 429" data-bounds="25 420 213 163" data-target="143 483"
+                 data-art-pin="133 361" data-art-target="130 426" data-art-bounds="0 242 388 394">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">01 · THE WESTERN THRESHOLD</p>
+          <h3 tabindex="-1">The Doors of Durin</h3>
+          <p>At the water’s edge, the way into Moria looks like bare stone. Narvi made the doors and Celebrimbor drew their signs in ithildin. Under moonlight or starlight, a word can bring the silver lines into view.</p>
+          <a href="https://tolkiengateway.net/wiki/Doors_of_Durin">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="great-hall" data-x="57" data-y="39" data-label="Twenty-first Hall" data-pin="756 275" data-bounds="616 315 366 121" data-target="756 338">
-          <p class="eyebrow">02 &nbsp; / &nbsp; SEVENTH LEVEL</p><h3>The Twenty-first Hall</h3><p>A vast hall in the North-end of Moria, with high pillars and shafts that once admitted daylight. The Fellowship rested here before discovering the nearby Chamber of Mazarbul.</p><a href="https://tolkiengateway.net/wiki/Twenty-first_Hall">Read the lore ↗</a>
+        <article id="great-hall" data-label="Twenty-first Hall" data-pin="601 270" data-bounds="580 249 402 187" data-target="756 338"
+                 data-art-pin="477 147" data-art-target="542 211" data-art-bounds="368 120 506 324">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">02 · SEVENTH LEVEL</p>
+          <h3 tabindex="-1">Twenty-first Hall</h3>
+          <p>High above the gates, shafts once brought daylight into this forest of pillars. The Fellowship spent a night here. In the morning they took the passage north and found the Chamber of Mazarbul.</p>
+          <a href="https://tolkiengateway.net/wiki/Twenty-first_Hall">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="mazarbul" data-x="70" data-y="34" data-label="Mazarbul" data-pin="1138 281" data-bounds="969 278 155 100" data-target="1080 307">
-          <p class="eyebrow">03 &nbsp; / &nbsp; CHAMBER OF RECORDS</p><h3>Chamber of Mazarbul</h3><p>A chamber adjoining the Twenty-first Hall, where the dwarves kept their records. The Fellowship found Balin’s tomb and the damaged book recording the last days of his colony.</p><a href="https://tolkiengateway.net/wiki/Chamber_of_Mazarbul">Read the lore ↗</a>
+        <article id="mazarbul" data-label="Mazarbul" data-pin="1138 281" data-bounds="961 258 201 120" data-target="1080 307"
+                 data-art-pin="905 182" data-art-target="921 280" data-art-bounds="775 144 338 315">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">03 · CHAMBER OF RECORDS</p>
+          <h3 tabindex="-1">Chamber of Mazarbul</h3>
+          <p>A shaft of daylight falls on Balin’s tomb. Among the papers scattered across the floor, Gandalf finds a battered book. Its last pages record the siege that ended the Dwarves’ attempt to reclaim Moria.</p>
+          <a href="https://tolkiengateway.net/wiki/Chamber_of_Mazarbul">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="second-hall" data-x="70" data-y="58" data-label="Second Hall" data-pin="993 665" data-bounds="912 516 262 111" data-target="993 605">
-          <p class="eyebrow">04 &nbsp; / &nbsp; FIRST DEEP</p><h3>The Second Hall</h3><p>One of the great halls of Old Moria, below the level of the eastern gates. At its eastern end, the narrow bridge crosses a deep chasm; beyond it, stairs lead toward the First Hall and the way out.</p><a href="https://tolkiengateway.net/wiki/Second_Hall">Read the lore ↗</a>
+        <article id="second-hall" data-label="Second Hall" data-pin="993 665" data-bounds="912 510 262 176" data-target="993 605"
+                 data-art-pin="1094 256" data-art-target="1064 308" data-art-bounds="960 215 365 305">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">04 · FIRST DEEP</p>
+          <h3 tabindex="-1">The Second Hall</h3>
+          <p>The Fellowship reached this hall in the First Deep after a long descent from the Chamber of Mazarbul. Fire split the floor behind them. Ahead, the way narrowed to a single bridge.</p>
+          <a href="https://tolkiengateway.net/wiki/Second_Hall">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="bridge" data-x="81" data-y="60" data-label="Durin’s Bridge" data-label-side="below" data-pin="1251 653" data-bounds="1100 495 210 180" data-target="1217 610">
-          <p class="eyebrow">05 &nbsp; / &nbsp; THE EASTERN CHASM</p><h3>The Bridge of Khazad-dûm</h3><p>A slender span without a parapet, made to force an enemy to cross in single file. Here Gandalf confronted the Balrog. This plate imagines the bridge intact, before its destruction.</p><a href="https://tolkiengateway.net/wiki/Bridge_of_Khazad-d%C3%BBm">Read the lore ↗</a>
+        <article id="bridge" data-label="Durin’s Bridge" data-label-side="below" data-pin="1251 653" data-bounds="1100 462 210 212" data-target="1217 610"
+                 data-art-pin="1173 546" data-art-target="1172 464" data-art-bounds="1015 296 322 301">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">05 · THE EASTERN CHASM</p>
+          <h3 tabindex="-1">The Bridge of Khazad-dûm</h3>
+          <p>The Dwarves left this span without a parapet and so narrow that attackers had to cross in single file. Here Gandalf turned to face the Balrog. The drawing shows the last moments before the bridge broke.</p>
+          <a href="https://tolkiengateway.net/wiki/Bridge_of_Khazad-d%C3%BBm">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="east-gate" data-x="93" data-y="52" data-label="East-gate" data-pin="1439 478" data-bounds="1296 479 158 109" data-target="1412 494">
-          <p class="eyebrow">06 &nbsp; / &nbsp; THE GREAT GATES</p><h3>The East-gate</h3><p>Moria’s older entrance faces Dimrill Dale. The First Hall lies inside these gates; outside, the road descends toward the valley and the Mirrormere.</p><a href="https://tolkiengateway.net/wiki/East-gate">Read the lore ↗</a>
+        <article id="east-gate" data-label="East-gate" data-pin="1393 389" data-bounds="1290 367 196 221" data-target="1412 494"
+                 data-art-pin="1393 304" data-art-target="1379 368" data-art-bounds="1230 190 270 382">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">06 · THE GREAT GATES</p>
+          <h3 tabindex="-1">The East-gate</h3>
+          <p>Beyond the bridge a stair rises to the First Hall and the great gates. They open east onto Dimrill Dale, where the road winds down toward the still water of the Mirrormere.</p>
+          <a href="https://tolkiengateway.net/wiki/East-gate">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="mines" data-x="30" data-y="75" data-label="Mithril workings" data-pin="258 680" data-bounds="145 666 489 224" data-target="275 717">
-          <p class="eyebrow">07 &nbsp; / &nbsp; THE WORKINGS</p><h3>The Mithril Mines</h3><p>The wealth of Khazad-dûm lay in mithril, the precious silver-steel mined beneath the mountains. These branching galleries evoke the dwarves’ craft; their arrangement here is invented.</p><a href="https://tolkiengateway.net/wiki/Mithril">Read the lore ↗</a>
+        <article id="mines" data-label="Mithril Mines" data-pin="258 680" data-bounds="112 657 527 236" data-target="275 717"
+                 data-art-pin="302 580" data-art-target="286 659" data-art-bounds="32 557 534 337">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">07 · THE WORKINGS</p>
+          <h3 tabindex="-1">The Mithril Mines</h3>
+          <p>Mithril drew the Dwarves deeper into the rock. They followed the veins of silver-steel far beneath the mountains, until their picks disturbed the creature they came to call Durin’s Bane.</p>
+          <a href="https://tolkiengateway.net/wiki/Mithril">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="endless-stair" data-x="54" data-y="25" data-label="Endless Stair" data-pin="745 213" data-bounds="742 99 133 236" data-target="803 234">
-          <p class="eyebrow">08 &nbsp; / &nbsp; FROM DEEP TO SUMMIT</p><h3>The Endless Stair</h3><p>A winding stair led from Moria’s deepest dungeon to Durin’s Tower on Celebdil. Its full course is not mapped in the text. Here it is drawn as a continuous thread through the mountain.</p><a href="https://tolkiengateway.net/wiki/Endless_Stair">Read the lore ↗</a>
+        <article id="endless-stair" data-label="Endless Stair" data-pin="728 104" data-bounds="711 26 202 309" data-target="803 234"
+                 data-art-pin="670 114" data-art-target="730 146" data-art-bounds="596 0 360 285">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">08 · FROM DEEP TO SUMMIT</p>
+          <h3 tabindex="-1">The Endless Stair</h3>
+          <p>From the deepest dungeon a winding stair climbed to Durin’s Tower on the summit of Celebdil. Gandalf followed the Balrog up that long ascent. Only the upper turns appear in the painted view.</p>
+          <a href="https://tolkiengateway.net/wiki/Endless_Stair">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
-        <article id="deep-water" data-x="58" data-y="89" data-label="The deep places" data-pin="602 902" data-bounds="620 808 490 128" data-target="650 887">
-          <p class="eyebrow">09 &nbsp; / &nbsp; BELOW THE KNOWN HALLS</p><h3>The Deep Places</h3><p>Far below the bridge lay cold water and the foundations of the mountains. The caverns and pools on this plate are an imaginative evocation of those depths, not a documented survey.</p><a href="https://tolkiengateway.net/wiki/Nameless_Things">Read the lore ↗</a>
+        <article id="deep-water" data-label="Deep Places" data-pin="602 902" data-bounds="575 786 562 162" data-target="650 887"
+                 data-art-pin="798 783" data-art-target="770 873" data-art-bounds="468 672 760 328">
+          <div class="vignette" aria-hidden="true"></div>
+          <p class="eyebrow">09 · BELOW THE KNOWN HALLS</p>
+          <h3 tabindex="-1">The Deep Places</h3>
+          <p>The fall from the bridge ended in dark water. Far below the lowest mines, Gandalf followed his enemy through passages worn by nameless things, older than the works of the Dwarves.</p>
+          <a href="https://tolkiengateway.net/wiki/Nameless_Things">Tolkien Gateway <span aria-hidden="true">↗</span></a>
         </article>
       </div>
-      <details class="survey-notes"><summary>About this drawing &amp; sources</summary><p>An imagined dwarven survey, with later annotations. Named landmarks come from Tolkien; their positions, connecting passages, architecture and relative scale are reconstructed. This is a west–east cutaway, not a floor plan. Places on different north–south axes are projected onto one section.</p><p>The plate combines features from different periods and includes story spoilers. Orc patrols, a cave troll, and the confrontation between Gandalf and the Balrog are illustrative story vignettes; they do not describe a single moment. It does not follow the world map’s timeline.</p><p>Reading references: J.R.R. Tolkien, <cite>The Fellowship of the Ring</cite>, Book II, “A Journey in the Dark” and “The Bridge of Khazad-dûm”; <cite>The Two Towers</cite>, Book III, “The White Rider”. See also the <a href="https://www.glyphweb.com/arda/s/seventhlevel.html">Encyclopedia of Arda on the Seventh Level</a>.</p><p>Original SVG illustration created for Middle-earth Atlas. An original fan interpretation, not an illustration by Tolkien or an official map.</p></details>
-      <a class="return-link" href="/">← Back to Middle-earth</a>
+      <footer>
+        <details class="survey-notes">
+          <summary>About the maps &amp; sources</summary>
+          <p>These west–east sections project places at different distances north and south onto one plane. Tolkien named the landmarks. Their positions, connecting passages, architecture and relative scale are reconstructed.</p>
+          <p>The colour illustration and the ink survey imagine the same places in different ways. Switch to the survey to trace individual passages and stairs. Both views combine periods, show story spoilers and are independent of the atlas timeline.</p>
+          <p>Based on J.R.R. Tolkien’s <cite>The Fellowship of the Ring</cite>, Book II, “A Journey in the Dark” and “The Bridge of Khazad-dûm”, and <cite>The Two Towers</cite>, Book III, “The White Rider”. See also the <a href="https://www.glyphweb.com/arda/s/seventhlevel.html">Encyclopedia of Arda on the Seventh Level</a>.</p>
+          <p>Created for Middle-earth Atlas, an unofficial fan project. The survey is an original vector drawing. The colour illustrations were made with OpenAI image generation.</p>
+          <a href="/places/moria/">Read the Moria place guide</a>
+        </details>
+        <p>Imagined section · West to east</p>
+      </footer>
     </aside>
   </main>
   <p id="map-status" class="sr-only" aria-live="polite"></p>
