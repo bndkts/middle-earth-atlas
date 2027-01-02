@@ -107,8 +107,8 @@ function landmarkScale(s){
 const MK = [];
 // Names that lie on a closed canopy need their full halo.
 const WOODED = new Set(['woodland-realm','eryn-lasgalen','enchanted-river','emyn-duir','long-marshes','the-plains',
-  'withywindle','windle-reach','old-forest','chetwood','bindbole-wood','eastfarthing','trollshaws','druadan-forest','grey-wood','stonewain-valley',
-  'firien-wood','firien-dale','mering-stream','north-ithilien','south-ithilien','morgulduin','lossarnach','forlindon','harlindon','egladil']);
+  'withywindle','windle-reach','chetwood','bindbole-wood','eastfarthing','grey-wood','stonewain-valley','firien-dale','mering-stream',
+  'north-ithilien','south-ithilien','morgulduin','egladil','mouths-of-baranduin']);
 (function buildMarkers(){
   const frag = document.createDocumentFragment();
   PLACES.forEach((p, i) => {

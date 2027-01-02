@@ -112,27 +112,30 @@ const gap=(x,y,P)=>{let m=1e9;for(const p of P)m=Math.min(m,(p[0]-x)**2+(p[1]-y)
 const EAVES={mk0:'mk6',mk1:'mk6',mk2:'mk7',mk3:'mk8',mk4:'mk8'};
 // A profile names the wash of the forest and answers, for any spot: which tone, which tree, which clump.
 //   wash    pattern whose first group is the path of the boundary
-//   limit   most new glyphs, roof and rim together
+//   limit   stops the last step, which closes wide holes, once roof and rim have this many glyphs
 //   tone    (x,y,lift,m) => class, pick (x,y,m) => tree, kinds (x,y,big,m) => clumps to try in turn
 //   eaves   tree => its sibling for the rim, rim: kinds that may stand in for a neighbour of the same kind
 //   size    clump => [smallest scale, spread], clumps: clumps drawn for this forest only
-//   flanks  false lets the hem run on over mountain flanks and the banks of rivers outside the forest
+//   strict  false only for Mirkwood, which grew before these rules: new growth also keeps off rivers and roads that pass
+//           just outside the wash, off the flanks of mountains, and the hem and the rim respect open spots
+//   sparse  least distance between two bushes of the hem
 //   open    spots that stay clear, [x,y] or [x,y,half width,height above,depth below], heart: where the last holes
 //           close first, ground: what lies under the trees, hem: (x,y,m) => class of the scrub that hides the hem
 export function plant(html,trees,profile){
-  const {limit:LIMIT,clumps:own={},roads:ways='road road-(?:old|path)',scrub='cn5',rim:stand=['mk6','mk8','mk7'],size=()=>[.8,.48],spacing=4.3,hem=(x,y)=>'a'+Math.floor(hash(x,y,24)*2.6)}=profile,CLUMP={...CLUMPS,...own};
+  const {limit:LIMIT,clumps:own={},roads:ways='road road-(?:old|path)',scrub='cn5',rim:stand=['mk6','mk8','mk7'],size=()=>[.8,.48],spacing=4.3,strict=true,sparse=4.4,hem=(x,y)=>'a'+Math.floor(hash(x,y,24)*2.6)}=profile,CLUMP={...CLUMPS,...own};
   const edge=outline(html.match(profile.wash)[1]),eaves=edge.filter((_,i)=>i%3===0),within=(x,y)=>inside(x,y,edge);
-  const lane=(kind,steps)=>[...html.matchAll(new RegExp(`class="${kind}"[^>]* d="([^"]+)"`,'g'))].map(([,d])=>outline(d,steps).filter(([x,y])=>within(x,y))).filter(l=>l.length);
-  const banks=[...html.matchAll(/class="rv"[^>]* d="([^"]+)"/g)].flatMap(([,d])=>outline(d,4)).filter(([x,y])=>gap(x,y,edge)<9); // also of rivers that pass outside
-  const water=lane('rv',1).flat(),roads=lane(ways,12).flat();
+  const lane=(kind,steps,far)=>[...html.matchAll(new RegExp(`class="${kind}"[^>]* d="([^"]+)"`,'g'))].map(([,d])=>outline(d,steps).filter(([x,y])=>within(x,y)||strict&&gap(x,y,edge)<far)).filter(l=>l.length);
+  const water=lane('rv',strict?6:1,15).flat(),roads=lane(ways,12,10).flat();
   // Hills, webs and doors that the roof must leave open: centre, half width, height above, depth below.
   const relief=[...html.matchAll(/<use href="#(gm|mm|bm|wm|mp|hl|web|raft)\d?" transform="translate\(([\d.]+) ([\d.]+)\)[^"]*scale\(([\d.]+)\)/g)].map(([,k,x,y,s])=>({x:+x,y:+y,...{gm:{w:14.5*s+1,up:23*s,down:3},mm:{w:14.5*s+1,up:23*s,down:3},bm:{w:14.5*s+1,up:20*s,down:3},wm:{w:14.5*s+1,up:23*s,down:3},mp:{w:14.5*s+1,up:23*s,down:3},hl:{w:8*s+1,up:7*s,down:3},web:{w:7,up:6,down:6},raft:{w:5,up:6,down:3}}[k]}));
-  const clear=relief.concat((profile.open||[]).map(([x,y,w=5,up=4,down=4])=>({x,y,w,up,down}))).filter(o=>within(o.x,o.y));
-  const slope=(x,y)=>profile.flanks!==false&&relief.some(o=>y<o.y&&y>o.y-o.up&&Math.abs(x-o.x)<o.w*(1-(o.y-y)/o.up)); // a flank that covers the ground anyway
+  const clear=relief.concat((profile.open||[]).map(([x,y,w=5,up=4,down=4])=>({x,y,w,up,down}))).filter((o,i)=>strict&&i>=relief.length||within(o.x,o.y));
+  const peaks=!strict?[]:[...html.matchAll(/<use href="#(methedras|mindolluin)" transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/g)].map(([,id,x,y,s])=>({x:+x,y:+y,w:(id==='methedras'?15:17)*s,up:(id==='methedras'?25:24)*s}));
+  const flank=(list,x,y)=>list.some(o=>y<o.y&&y>o.y-o.up&&Math.abs(x-o.x)<o.w*(1-(o.y-y)/o.up)),steep=(x,y)=>flank(peaks,x,y);
+  const slope=(x,y)=>strict&&(flank(relief,x,y)||steep(x,y)); // a flank covers the ground anyway
   // Rivers keep wide banks; the crowns close in on both roads.
   const glade=(x,y,r,k=1)=>gap(x,y,water)<r+4*k||gap(x,y,roads)<r+2.2*k||clear.some(o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.w),y<o.y?Math.max(0,o.y-o.up-y):Math.max(0,y-o.y-o.down))<r-.8);
 
-  const m={edge,eaves,water,roads,within,depth:(x,y)=>gap(x,y,eaves),wet:(x,y)=>gap(x,y,water)};
+  const m={edge,eaves,water,roads,within,steep,depth:(x,y)=>gap(x,y,eaves),wet:(x,y)=>gap(x,y,water)};
   const tone=(x,y,lift=0)=>profile.tone(x,y,lift,m),pick=(x,y)=>profile.pick(x,y,m);
   const all=trees.map(o=>{const id=pick(o.x,o.y);return{...o,id,cls:tone(o.x,o.y,-.5)+(o.cls.includes('fr')?' fr':'')}});
   for(const o of all)if(o.id==='mk5'&&all.some(t=>t!==o&&t.id==='mk5'&&t.y>o.y&&t.y-o.y<14&&Math.abs(t.x-o.x)<3))o.id='mk4';
@@ -144,7 +147,7 @@ export function plant(html,trees,profile){
     if(within(p[0]+nx*4,p[1]+ny*4)){nx=-nx;ny=-ny}
     const out=hash(p[0],p[1],4)*3.6-.6,s=Math.round((.72+hash(p[0],p[1],3)*.5)*20)/20;
     const x=Math.round(p[0]+nx*out),y=Math.round(p[1]+Math.max(0,ny)*out+Math.max(0,-ny)*(6-out)+(hash(p[0],p[1],7)-.5)*2);
-    if([...all,...rim].some(t=>Math.hypot(t.x-x,(t.y-y)*.7)<spacing+hash(p[0],p[1],8)*2.6)||glade(x,y-1,.5,.6)||glade(x,y-7*s,1.5,.5))continue;
+    if([...all,...rim].some(t=>Math.hypot(t.x-x,(t.y-y)*.7)<spacing+hash(p[0],p[1],8)*2.6)||glade(x,y-1,strict?1.5:.5,.6)||glade(x,y-7*s,1.5,.5)||strict&&(gap(x,y-7.5*s,water)<4.8*s+1.5||steep(x,y)))continue;
     if(rim.filter(t=>Math.abs(t.x-x)<15&&Math.abs(t.y-y)<1.5).length>1)continue; // no row of three on one line
     const near=rim.filter(t=>Math.hypot(t.x-x,t.y-y)<15).map(t=>t.id),kind=pick(x,y),first=(profile.eaves||EAVES)[kind]||kind;
     rim.push({id:[first,...stand].find(id=>!near.includes(id))||first,x,y,a:String(Math.round(hash(x,y,9)*8-4)),s,cls:tone(x,y)+' rim'});
@@ -159,7 +162,7 @@ export function plant(html,trees,profile){
   for(const o of all)stamp(o.x,o.y-7*o.s,3.4*o.s);
   const roof=[];
   const behind=(t,x,y)=>t.y<y||t.y===y&&t.x<=x; // as painted below
-  const fits=(id,x,y,s)=>discs(id,x,y,s).every(([cx,cy,r])=>within(cx,cy)&&within(cx+r-1.8,cy)&&within(cx-r+1.8,cy)&&!glade(cx,cy,r,id===scrub?.6:1)
+  const fits=(id,x,y,s)=>discs(id,x,y,s).every(([cx,cy,r])=>within(cx,cy)&&within(cx+r-1.8,cy)&&within(cx-r+1.8,cy)&&!steep(cx,cy)&&!glade(cx,cy,r,id===scrub?.6:1)
     &&!rim.some(t=>behind(t,x,y)&&Math.hypot(t.x-cx,t.y-2-cy)<r+.5)&&!all.some(t=>!behind(t,x,y)&&Math.hypot(t.x-cx,t.y-.6-cy)<r-.6)&&!all.some(t=>behind(t,x,y)&&(Math.hypot(t.x-cx,t.y-7.4*t.s-cy)<r+.4||Math.hypot(t.x-cx,t.y-10*t.s-cy)<r)));
   const bare=(x,y)=>{let n=0,m=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){m++;n+=!cover[(Math.round(y)+j-Y0)*W+Math.round(x)+i-X0]}return n/m};
   // Share of a clump's crowns that would still fall on open ground: a clump that hides nothing is wasted.
@@ -181,8 +184,8 @@ export function plant(html,trees,profile){
   }
   // Low scrub hides the hem of the wash wherever no crown reaches it.
   for(const [x,y] of edge){
-    if(bare(x,y)<.62||glade(x,y,.5,.6)||slope(x,y)||profile.flanks!==false&&gap(x,y-.5,banks)<3.4||roof.some(o=>Math.hypot(o.x-x,o.y-1.5-y)<4.4)||[...all].some(t=>Math.hypot(t.x-x,t.y-y)<2))continue;
-    const s=Math.round((.8+hash(x,y,23)*.4)*20)/20,o={id:scrub,x:Math.round(x),y:Math.round(y+1.5),a:'0',s,cls:hem(x,y,m)+' hem'};
+    if(bare(x,y)<.62||glade(x,y,strict?1.5:.5,.6)||slope(x,y)||roof.some(o=>Math.hypot(o.x-x,o.y-1.5-y)<sparse)||[...all].some(t=>Math.hypot(t.x-x,t.y-y)<2))continue;
+    const s=Math.round((.8+hash(x,y,23)*.4)*20)/20,o={id:scrub,x:Math.round(x),y:Math.round(y+1.5),a:strict?String(Math.round(hash(x,y,26)*24-12)):'0',s,cls:hem(x,y,m)+' hem'};
     roof.push(o);for(const d of discs(scrub,o.x,o.y,s))stamp(...d);
   }
   // The rest of the budget closes the wide holes, the dark heart first.

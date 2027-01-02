@@ -9,7 +9,8 @@ import * as erynVorn from './forest-eryn-vorn.mjs';
 import * as lorien from './forest-lorien.mjs';
 import * as groves from './forest-groves.mjs';
 // Names for the groups of trees in the order of the sheet; the others stay as they are.
-const profiles=['mirkwood','fangorn','lorien','old-forest','chetwood',,'trollshaws','druadan','firien','ithilien','bindbole','woody-end','lossarnach','grey-wood','carrock','eregion','celebrant','harlindon','forlindon'];
+// Woods that touch stand from north to south, so that no bush hangs in front of a trunk further south.
+const profiles=['mirkwood','lorien','celebrant','fangorn','old-forest','chetwood',,'trollshaws','grey-wood','druadan','firien','ithilien','bindbole','woody-end','lossarnach','carrock','eregion','harlindon','forlindon'];
 const GROWN=[fangorn,lindon,erynVorn,lorien,groves];
 export const FORESTS=GROWN.flatMap(f=>f.forests);
 const SYMBOLS=GROWN.flatMap(f=>f.symbols).map(([id,art])=>` <g id="${id}">${art}</g>\n`).join('');
@@ -25,6 +26,8 @@ export function refine(before){
   return closed(mirkwood(before.replace(/^<g(?: id="[^"]+")? class="trees[^\n]+/gm,line=>{
     const profile=profiles[group++];
     if(!profile)return line;
+    const id=line.match(/^<g id="woodland-([^"]+)"/)?.[1];
+    if(id&&id!==profile)throw new Error(`The woods on the sheet are in another order: ${id} instead of ${profile}`);
     return line.replace(/^<g(?: id="[^"]+")? /,`<g id="woodland-${profile}" `);
   })));
 }

@@ -35,7 +35,7 @@ const PROFILE={
   wash:/class="fwash f-dark[^"]*" d="([^"]+)"/,box:[1290,580,1615,1110],limit:LIMIT,tone,pick,kinds,heart:[1438,1040],
   size:id=>id==='cn3'||id==='cn4'?[.86,.36]:[.8,.48],
   open:[[1306,826],[1545,690],[1520,980],[1480,1050],[1510,725]],
-  flanks:false,
+  strict:false,
   ground:[['mirk-gloom',1432,1002,90],['mirk-gloom',1440,1062,54]],
 };
 

@@ -36,13 +36,17 @@ spot, which tone, which tree and which clump stands there.
 
 - **Symbols.** `cn…` are clumps without trunks, `mk…` single trees; a letter after
   that marks a symbol of one wood (`mkf0` Fangorn, `cnl0` Lindon, `mke0` Eryn Vorn,
-  `mkg0` Lothlórien). At most six plain parts, or the canvas cannot stamp them. Light
-  comes from the upper left, as everywhere on the sheet.
+  `mkg0` Lothlórien). Only plain paths and ellipses, or the canvas cannot stamp them, and
+  at most six of them, to keep the start fast. Light comes from the upper left, as
+  everywhere on the sheet.
 - **Roof.** Clumps fill the space between the trees. Rivers, roads, peaks, hills and
-  the spots in `open` stay clear. Places with a marker belong into `open`.
+  the spots in `open` stay clear, also where they lie just outside the wash. Places with a
+  marker belong into `open` and into the list `OPEN` of the tests. Nothing new grows on
+  Methedras or Mindolluin, and older trees on Mindolluin are slim spruces.
 - **Edge.** Single trees stand up to 4 units outside the wash, whose boundary is
   unchanged, and low scrub (class `hem`) hides its hem where no crown reaches it, but
-  never on a mountain flank or a river bank. No wood has a cast shadow, inner pools or
+  never on a mountain flank, a road or a river bank. Mirkwood is older than these limits
+  and keeps its edge (`strict: false`). No wood has a cast shadow, inner pools or
   a drawn outline any more.
 - **Tone.** Every glyph takes three colours from its class: `a` warm or `b` cool, from
   `0` (light rim) to `5` (gloom). Each wood sets them in its block of `src/map.css`;
@@ -50,9 +54,10 @@ spot, which tone, which tree and which clump stands there.
 - **Order.** Glyphs are painted by their foot from north to south. A new 300-unit
   bucket group starts only where a crown of the neighbouring bucket lies in between,
   so that no seam shows where two buckets meet.
+  Woods that touch stand on the sheet from north to south for the same reason.
 - **First paint.** Clumps and edge trees are hidden while `#map` has the class `boot`.
 - **Budget.** New glyphs cost the start of the map time. `limit` ends the filling of
-  holes; the totals per wood are pinned in the tests.
+  holes; the tests hold an upper limit for each wood.
 - **Names.** Lettering on a wood needs help: `ml-wood` for dark ink with a full halo,
   `ml-pale` for pale letters on the darkest woods, and for the small HTML names the
   set `WOODED` in `src/app.js`.

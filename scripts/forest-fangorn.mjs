@@ -69,7 +69,7 @@ const thin=(x,y,lift,m)=>{
   const v=.2+2.5*clamp((y-1195)/95,0,1)+.9*noise(x,y,24,44)+(hash(x,y,5)-.5)-lift;
   return(noise(x,y,30,45)-clamp((y-1262)/15,0,1)>0?'b':'a')+clamp(Math.round(v),0,5);
 };
-const birchwood=(x,y)=>{const k=hash(x,y,2),south=clamp((y-1200)/90,0,1);return k<.62-.45*south?'mkf3':k<.82-.35*south?'mk1':k<1.05-.5*south?'mk0':'mkf2'};
+const birchwood=(x,y)=>{const k=hash(x,y,2),south=clamp((y-1200)/90,0,1);return x===1266.2?'mk0':k<.62-.45*south?'mkf3':k<.82-.35*south?'mk1':k<1.05-.5*south?'mk0':'mkf2'};
 const flank=(x,y)=>x<1262&&y<1362?'b3':y>1274&&y<1302&&x<1318?'a3':'a'+Math.floor(hash(x,y,24)*2.6); // scrub sinks into the shade of the mountains and where both woods meet
 export const forests=[{
   id:'woodland-fangorn',mark:'fang',fringe:'fringe-old',wash:/class="fwash f-deep(?: fang)?" d="(M1243\.3,[^"]+)"/,
@@ -78,5 +78,5 @@ export const forests=[{
 },{
   // The thin wood under the mountains between Fangorn and Lothlórien.
   id:'woodland-celebrant',mark:'celb',wash:/class="fwash f-sparse(?: celb)?" d="(M1248\.8,[^"]+)"/,
-  limit:35,tone:thin,pick:birchwood,kinds,clumps:scrub(8.5),spacing:7,hem:flank,eaves:{mkf3:'mkf3',mkf2:'mk7',mk0:'mk6',mk1:'mk6'},rim:['mk6','mkf3'],
+  limit:35,tone:thin,pick:birchwood,kinds,clumps:scrub(8.5),spacing:7,hem:flank,eaves:{mkf3:'mkf3',mkf2:'mk7',mk0:'mk6',mk1:'mk6'},rim:['mk6','mkf3'],open:[[1294.7,1199.4,6,9,7],[1298,1206.7,7,6,7]],
 }];

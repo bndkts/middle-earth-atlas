@@ -68,5 +68,5 @@ export const forests=[{
   // Nothing low or tangled grows here: young mallorns hide the hem, and count as rim because their name is that of a tree.
   clumps:{cng0:[[c(-4,-5.2,3),c(4,-5,3)],[c(0,-6,3.4)]],mkg1:[[c(0,-2,4)]]},scrub:'mkg1',hem:(x,y,m)=>tone(x,y,0,m)+' rim',
   limit:60,tone,pick,kinds:()=>['cng0'],eaves:{},rim:['mkg0','mkg1'],heart:CARAS,
-  open:[[1287,1147,8,8,4],[1304,1161,7,4,5],[1345,1170]],
+  open:[[1287,1147,8,8,4],[1304,1161,7,4,5],[1345,1170],[1283,1168,4,4,3]],
 }];

@@ -14,6 +14,8 @@ const glyphs=[...wood.matchAll(/<use href="#(\w+)" transform="translate\((\S+) (
   .map(([,id,x,y,turn,scale,cls])=>({id,x:+x,y:+y,turn:+turn,scale:+scale,added:id.startsWith('cn')||/\brim\b/.test(cls)}));
 const numbers=d=>d.match(/-?\d+(?:\.\d+)?/g).map(Number);
 const ends=d=>{const v=numbers(d),out=[[v[0],v[1]]];for(let i=6;i<v.length;i+=6)out.push([v[i],v[i+1]]);return out;};
+const curve=(d,steps=8)=>{const v=numbers(d),out=[[v[0],v[1]]];for(let i=2;i+5<v.length;i+=6){const [px,py]=out.at(-1);for(let k=1;k<=steps;k++){const t=k/steps,u=1-t;
+  out.push([0,1].map(a=>u*u*u*[px,py][a]+3*u*u*t*v[i+a]+3*u*t*t*v[i+2+a]+t*t*t*v[i+4+a]));}}return out;};
 const inside=(x,y,P)=>{let hit=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)hit=!hit;}return hit;};
 const boundary=ends(html.match(/class="fwash f-dark mirk" d="([^"]+)"/)[1]);
 
@@ -27,9 +29,9 @@ test('the roof of Mirkwood grows between trees that never move',()=>{
   assert.equal(old.length,740,'615 trees and 125 pines along the eaves');
   assert.equal(createHash('sha256').update(old.map(g=>[g.x,g.y,g.turn,g.scale].join()).sort().join('\n')).digest('hex').slice(0,16),'decaa4c2d77fce3b','a tree of Mirkwood moved');
   assert.ok(glyphs.length-old.length<=LIMIT,`${glyphs.length-old.length} new glyphs`);
-  for(const [,id,art] of html.matchAll(/^ <g id="((?:cn|mk)\d)">(.*)<\/g>$/gm)){
+  for(const [,id,art] of html.matchAll(/^ <g id="((?:cn|mk)[a-z]?\d)">(.*)<\/g>$/gm)){
     assert.ok(art.split('<').length-1<=6,id+' has too many parts');
-    assert.match(art,/^(?:<path class="\w+" d="[^"]+"\/>|<ellipse class="\w+" cx="\S+" cy="\S+" rx="\S+" ry="\S+"\/>)+$/,id+' must stay plain enough for the canvas');
+    assert.match(art,/^(?:<path class="[\w-]+" d="[^"]+"\/>|<ellipse class="\w+" cx="\S+" cy="\S+" rx="\S+" ry="\S+"\/>)+$/,id+' must stay plain enough for the canvas');
   }
 });
 
@@ -77,24 +79,44 @@ const TOTALS={'woodland-fangorn':130,'woodland-celebrant':35,'woodland-forlindon
   'woodland-old-forest':18,'woodland-chetwood':8,'woodland-trollshaws':40,'woodland-druadan':28,'woodland-firien':18,'woodland-ithilien':90,'woodland-bindbole':8,
   'woodland-woody-end':8,'woodland-lossarnach':20,'woodland-grey-wood':8,'woodland-carrock':24,'woodland-eregion':30};
 
-test('every wood keeps to its ground and leaves water, roads and places open',()=>{
-  const lanes=(cls)=>[...html.matchAll(new RegExp(`class="${cls}"[^>]* d="([^"]+)"`,'g'))].map(([,d])=>ends(d));
-  const rivers=lanes('rv').flat();
+// Places with a marker that no new crown may cover.
+const OPEN=['derndingle','treebeards-hill','entwash-source','forlond','caras-galadhon','cerin-amroth','the-tongue','hay-gate','high-hay','bonfire-glade','tom-bombadils-house',
+  'crickhollow','combe','forsaken-inn','trolls-cave','eilenach','halifirien','imloth-melui','crossings-of-erui','henneth-annun','forbidden-pool','cross-roads','stock','woodhall',
+  'rammas-echor','carrock','old-ford','beorns-house','ost-in-edhil'];
+
+test('every wood keeps to its ground and leaves water, roads, places and the great peaks open',()=>{
+  const lanes=cls=>[...html.matchAll(new RegExp(`class="${cls}"[^>]* d="([^"]+)"`,'g'))].flatMap(([,d])=>curve(d));
+  const rivers=lanes('rv'),roads=lanes('road road-(?:old|path|main|dark)');
+  assert.ok(rivers.length>500&&roads.length>200,'rivers and roads are found');
   const symbols=new Set([...html.matchAll(/^ <g id="([\w-]+)">/gm)].map(m=>m[1]));
+  const open=OPEN.map(id=>places.find(p=>p.id===id)||assert.fail('no place '+id));
+  const peaks=[...html.matchAll(/<use href="#(methedras|mindolluin)" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/g)]
+    .map(([,id,x,y,k])=>({id,x:+x,y:+y,w:(id==='methedras'?14:16)*k,h:(id==='methedras'?24:23)*k}));
+  assert.equal(peaks.length,2);
+  const wrong=[];
   for(const forest of FORESTS){
     const line=group(forest.id),list=read(line),added=list.filter(g=>g.added),edge=ends(html.match(forest.wash)[1]);
     assert.ok(added.length>0&&added.length<=TOTALS[forest.id],`${forest.id}: ${added.length} new glyphs`);
-    const cleared=places.filter(p=>(forest.open||[]).some(([x,y])=>Math.hypot(p.x-x,p.y-y)<4)); // places with a clearing of their own
     for(const g of list)assert.ok(symbols.has(g.id),`${g.id} is not drawn`);
     for(const [,bucket,content] of line.matchAll(/<g class="bk" data-b="([^"]+)">(.*?)<\/g>/g))
       for(const g of read(content))assert.equal(bucket,`${Math.floor(g.x/300)},${Math.floor(g.y/300)}`);
     list.forEach((g,i)=>{for(let j=i+1;j<list.length;j++){const t=list[j];
       if(t.y<g.y&&Math.abs(t.x-g.x)<34&&g.y-t.y<26)assert.fail(`${forest.id}: ${t.id} at ${t.x} ${t.y} is painted over ${g.id} at ${g.x} ${g.y}`);}});
-    for(const g of added.filter(g=>/^cn/.test(g.id))){
-      assert.ok(edge.some(([x,y])=>Math.hypot(x-g.x,y-g.y)<9)||inside(g.x,g.y-4,edge),`${forest.id}: ${g.id} at ${g.x} ${g.y} stands outside its ground`);
-      const middle=g.y-(/hem/.test(g.cls)||g.id==='cn5'?2:4)*g.scale; // scrub is low
-      assert.ok(rivers.every(([x,y])=>Math.hypot(x-g.x,y-middle)>2.5),`${forest.id}: ${g.id} at ${g.x} ${g.y} stands in a river`);
-      for(const p of cleared)assert.ok(Math.hypot(g.x-p.x,g.y-4*g.scale-p.y)>3,`${forest.id}: ${g.id} at ${g.x} ${g.y} hides ${p.id}`);
+    for(const g of added){
+      const low=/hem/.test(g.cls)||g.id==='cn5',clump=/^cn/.test(g.id),middle=g.y-(low?2:clump?4:8)*g.scale; // of the crown
+      const far=(list,y)=>Math.min(...list.map(([x,z])=>Math.hypot(x-g.x,z-y))),fail=what=>wrong.push(`${forest.id}: ${g.id} at ${g.x} ${g.y} ${what}`);
+      if(!edge.some(([x,y])=>Math.hypot(x-g.x,y-g.y)<9)&&!inside(g.x,g.y-4,edge))fail('stands outside its ground');
+      if(far(rivers,clump?middle:g.y)<2.5||far(rivers,middle)<2.5)fail('stands in a river');
+      if(clump&&far(roads,middle)<2.5||!clump&&far(roads,g.y)<1.5)fail('stands on a road');
+      for(const p of open)if(Math.hypot(g.x-p.x,middle-p.y)<4)fail('hides '+p.id);
+      for(const p of peaks)if(g.y<p.y&&Math.abs(g.x-p.x)<p.w*(1-(p.y-g.y)/p.h))fail('climbs '+p.id);
     }
   }
+  assert.deepEqual(wrong,[]);
+});
+
+test('touching woods are painted from north to south',()=>{
+  const order=[...trees.matchAll(/^<g id="([\w-]+)"/gm)].map(m=>m[1]);
+  for(const [north,south] of [['woodland-lorien','woodland-celebrant'],['woodland-celebrant','woodland-fangorn'],['woodland-grey-wood','woodland-druadan']])
+    assert.ok(order.indexOf(north)>=0&&order.indexOf(north)<order.indexOf(south),`${north} lies behind ${south}`);
 });
