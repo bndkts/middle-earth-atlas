@@ -123,8 +123,10 @@ function landmarkScale(s){
   return Math.min(2.4, 1.42 / Math.sqrt(s), 2.25 / s);
 }
 const MK = [];
-// Names that lie on the closed canopy of Mirkwood need their full halo.
-const WOODED = new Set(['woodland-realm','eryn-lasgalen','enchanted-river','emyn-duir','long-marshes','the-plains']);
+// Names that lie on a closed canopy need their full halo.
+const WOODED = new Set(['woodland-realm','eryn-lasgalen','enchanted-river','emyn-duir','long-marshes','the-plains',
+  'withywindle','windle-reach','chetwood','bindbole-wood','eastfarthing','grey-wood','stonewain-valley','firien-dale','mering-stream',
+  'north-ithilien','south-ithilien','morgulduin','egladil','mouths-of-baranduin']);
 (function buildMarkers(){
   const frag = document.createDocumentFragment();
   PLACES.forEach((p, i) => {
@@ -205,7 +207,11 @@ let vector = true; // the inline terrain is still in the document and painted
 // Without the tile module (a blocked or failed request) the atlas still has to
 // start: an inert engine leaves the inline SVG as the map.
 const noTiles = { live: false, failed: true, index(){}, start(){}, view(){}, settle(){}, resize(){}, suspend(){}, resume(){} };
-mapEl.classList.remove('boot'); // every detail is on the sheet before the tiles read it
+// Every detail is laid out before the tiles read it, but the woods stay a sketch until
+// the tiles take over, or until it is clear that they will not.
+mapEl.classList.replace('boot', 'sketch');
+const finishSketch = () => mapEl.classList.remove('sketch');
+setTimeout(finishSketch, 10000);
 const tiles = (() => {
   try {
     const engine = window.ATLAS_TILES.create({
@@ -214,18 +220,19 @@ const tiles = (() => {
       // Glyph-heavy layers are stamped with the 2D canvas instead of parsed as SVG.
       glyphs: '.hills,.mountains,#forest-trees',
       onLive(){ retireVector(); },
+      onFail: finishSketch,
     });
     // Measure the artwork while every part of it is still rendered.
     engine.index(baseEl);
     return engine;
-  } catch (e) { return noTiles; }
+  } catch (e) { finishSketch(); return noTiles; }
 })();
 function retireVector(){
   // Detaching ~25,000 rendered shapes is itself a long task: never mid-gesture.
   if (!vector || gesturing || !tiles.live) return;
   vector = false;
   baseArt.remove(); BUCKETS.length = 0;
-  mapEl.classList.add('tiled');
+  mapEl.classList.add('tiled'); finishSketch();
 }
 const tileView = () => ({ tx: V.tx, ty: V.ty, s: V.s, width: viewport.width, height: viewport.height });
 

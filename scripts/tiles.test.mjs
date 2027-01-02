@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
@@ -18,6 +19,12 @@ test('the tile engine loads under Node without a DOM', () => {
   assert.equal(typeof create, 'function');
   assert.equal(typeof policy, 'object');
   assert.ok(LMIN < LMAX);
+});
+
+test('the notes of the woodland script are dropped, the colour classes stay', () => {
+  for (const [given, kept] of [['a2 rim', 'a2'], ['b3 hem', 'b3'], ['b3 fr', 'b3'], ['a2 rim hem', 'a2'], ['a1 d3', 'a1 d3'], ['b1 d3 hem', 'b1 d3'], ['frost', 'frost'], ['', '']])
+    assert.equal(policy.inkClass(given), kept);
+  assert.match(readFileSync(new URL('../src/tiles.js', import.meta.url), 'utf8'), /ctxOf\(chain, inkClass\(use\.getAttribute\('class'\) \|\| ''\)/);
 });
 
 test('tile levels rise with zoom and stay within LMIN..LMAX', () => {

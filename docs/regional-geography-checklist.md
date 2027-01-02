@@ -6,7 +6,7 @@ or journey → place anchor → lettering. Do not fix only the marker.
 
 | Region | Relationships covered | Evidence and limits |
 | --- | --- | --- |
-| Eriador / Minhiriath | Eryn Vorn lies south/east of the Baranduin mouth; river fill, label path, estuary shading and all seven forest layers agree; woodland remains inside land | Existing SVG geometry tests and [Eryn Vorn](https://tolkiengateway.net/wiki/Eryn_Vorn); see `eryn-vorn-geography.md` |
+| Eriador / Minhiriath | Eryn Vorn lies south/east of the Baranduin mouth; river fill, label path, estuary shading, forest wash and trees agree; woodland remains inside land | Existing SVG geometry tests and [Eryn Vorn](https://tolkiengateway.net/wiki/Eryn_Vorn); see `eryn-vorn-geography.md` |
 | Shire / Barrow-downs | Great Barrow east of Bombadil; Hobbiton interiors explicitly display-separated | Existing relative placements retained; interior spacing is not a distance measurement |
 | Blue Mountains | Belegost north of Dolmed; Nogrod south | [Belegost](https://tolkiengateway.net/wiki/Belegost), [Nogrod](https://tolkiengateway.net/wiki/Nogrod); First Age sites projected onto later geography, not exact surviving ruins |
 | Rhovanion | Forest Gate, the Elf-path and Bilbo's journey share the existing reconstructed crossing route | Existing route validation retained; Enchanted River's label anchor is not its crossing; see `audit-geography.md` |

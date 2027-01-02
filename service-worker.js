@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX='middle-earth-atlas-';
-const CACHE=CACHE_PREFIX+'2027-01-atlas-13';
+const CACHE=CACHE_PREFIX+'2027-01-atlas-14';
 const CORE=[
   "/",
   "/offline.html",
@@ -23,11 +23,11 @@ const CORE=[
   "/src/publication.js",
   "/src/url-state.js",
   "/src/images.js?v=atlas-1",
-  "/src/tiles.js?v=atlas-5",
-  "/src/app.js?v=atlas-11",
+  "/src/tiles.js?v=atlas-6",
+  "/src/app.js?v=atlas-12",
   "/src/details.mjs?v=atlas-8",
   "/src/styles.css?v=atlas-10",
-  "/src/map.css?v=atlas-11",
+  "/src/map.css?v=atlas-12",
   "/src/content.css",
   "/src/offline.js",
   "/assets/texture.png",
