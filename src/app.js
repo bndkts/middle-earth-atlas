@@ -23,6 +23,23 @@ function focusPanel(id){
 function readingLink(kind,id,label,className='pill'){
   return published[kind].includes(id) ? `<a class="${className}" href="/${kind}/${id}/">${esc(label)}</a>` : '';
 }
+// Keep the atlas entries for individual halls. Their links open the corresponding
+// scene in the cutaway, while choosing Moria itself opens the entire mountain.
+const MORIA_SCENES = {
+  'doors-of-durin':'west-gate', 'twenty-first-hall':'great-hall',
+  'chamber-of-mazarbul':'mazarbul', 'balins-tomb':'mazarbul',
+  'second-hall':'second-hall', 'bridge-of-khazad-dum':'bridge',
+  'chasm-of-moria':'bridge', 'dimrill-gate':'east-gate',
+  'endless-stair':'endless-stair', 'durins-tower':'endless-stair'
+};
+function moriaLink(id){
+  if (id === 'moria') return '<a class="place-guide" href="/maps/moria/">Explore the halls of Moria</a>';
+  const scene = MORIA_SCENES[id];
+  return scene ? `<a class="place-guide" href="/maps/moria/#${scene}">View on the map of Moria</a>` : '';
+}
+function moriaPassage(stops){
+  return stops.some(({placeId}) => placeId === 'moria' || MORIA_SCENES[placeId]) ? moriaLink('moria') : '';
+}
 const mapEl = $('#map'), world = $('#world'), mkLayer = $('#markers'), dyn = $('#dyn'), sheet = $('#sheet'), body = $('#sheetbody');
 // Read dimensions only at startup/resize, never after map style writes in a frame.
 const viewport = {chromeTop:100, folded:true, mapOnly:false};
@@ -76,11 +93,12 @@ const CATS = [
 ];
 const catOfType = {}; CATS.forEach(c => c.types.forEach(t => catOfType[t] = c.id));
 const ico = (n, cls='') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const pIcon = p => ico(TYPE_ICON[p.t] || 'landmark');
+const pIcon = p => ico(p.id === 'moria' ? 'moria' : TYPE_ICON[p.t] || 'landmark');
 
 // ---------- view state ----------
 const V = { s: 0.3, tx: 0, ty: 0, min: 0.12, max: 9 };
 const byId = {}; PLACES.forEach(p => { byId[p.id] = p; p._n = norm(p.n); p._alts = (p.alt||[]).map(norm); p._area = AREA_TYPES.has(p.t); });
+byId.moria._alts.push('mines of moria', 'the mines of moria');
 // map-space labels that already name a place: don't duplicate with an HTML label
 const svgLabels = $$('#tlab .ml, #terrain .ml');
 const labelByName = {};
@@ -848,6 +866,8 @@ function setSheet(st, preserveScroll = false){
   body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up); body.addEventListener('lostpointercapture', up);
 })();
 function mode(id){
+  // Leaving the endpoint picker (including Escape) must release the next map tap.
+  if (id !== 'search') dirPick = null;
   if (id !== 'explore') {
     setMapOnly(false);
     setFolded(false);
@@ -921,7 +941,7 @@ function renderExplore(){
     <div class="hero"><div><div class="eyebrow">Gazetteer · Third Age</div><h1>Middle-earth</h1></div><small>${PLACES.length} places · ${TIMELINE.length} events</small></div>
     <p class="sub" style="margin-top:6px"><span class="t-only">Pinch to travel, tap a name to read its tale — from Bag End to the Sammath Naur.</span><span class="f-only">Scroll to zoom, drag to travel, click a name to read its tale — from Bag End to the Sammath Naur.</span></p>
     <details class="entry-section"><summary>${ico('center')} Discover places</summary>
-    <div class="tiles">${feat.map(p => `<button class="tile" data-go="${p.id}">${pIcon(p)}<b>${esc(p.n)}</b><small>${esc(p.r)}</small></button>`).join('')}</div>
+    <div class="tiles">${feat.map(p => `<button class="tile" data-go="${p.id}">${pIcon(p)}<b>${esc(p.n)}</b><small>${p.id === 'moria' ? 'Explore map →' : esc(p.r)}</small></button>`).join('')}</div>
     <a class="place-guide" href="/places/">Browse the place guides</a></details>
     <details class="entry-section"><summary>${ico('route')} Follow a journey</summary>
     <div class="list">${JOURNEYS.map(j => `<button class="row j" data-j="${j.id}" style="--jc:${j.color}"><span class="ic">${ico('route')}</span><span class="tx"><b>${esc(j.name)}</b><small>${esc(j.legs[0].date)} → ${esc(j.legs[j.legs.length-1].date)} · ${j.legs.length} waypoints</small></span></button>`).join('')}</div>
@@ -970,7 +990,7 @@ function renderExplore(){
     if (e.target.closest('#ex-layers')) return openLayers();
   });
 }
-function wander(){ const pool = PLACES.filter(p => p.k <= 2 && !p._area); const p = pool[Math.floor(Math.random() * pool.length)]; selectPlace(p, { fly: true, scale: 2.2 }); }
+function wander(){ const pool = PLACES.filter(p => p.k <= 2 && !p._area); const p = pool[Math.floor(Math.random() * pool.length)]; selectPlace(p, { fly: true, scale: 2.2, stayOnMap: true }); }
 $('#wander').onclick = wander;
 
 // ---------- chapters ----------
@@ -1043,6 +1063,7 @@ function openChapter(id=activeChapter?.id||reading.chapterId){
     <button class="pill chapter-fit" data-chapter-fit>${ico('center')} Show all chapter places</button>
     <label class="reader-option"><input type="checkbox" id="reader-guard" ${reading.guard?'checked':''}> Hide story details while reading</label>
     ${reading.guard?'<p class="src">Chapter summaries and later chapter titles are hidden. Full stories, search, journeys and the timeline are paused here. Map geography and this chapter’s locations and characters remain visible. Leaving reading mode restores the full atlas.</p>':''}
+    ${reading.guard ? '' : moriaPassage(chapter.locations)}
     <p class="src">Pins show where tracked characters appear during this chapter, not a single simultaneous moment. Off-page characters are not inferred.</p>
     <div class="orn"><span>Characters on the map</span></div>
     <div class="list">${chapter.locations.map((location,locationIndex)=>{const p=chapterPlace(location);return `<button class="row chapter-row" data-chapter-location="${locationIndex}"><span class="chapter-number">${locationIndex+1}</span><span class="tx"><b>${esc(p.n)}</b><span class="character-badges">${characterBadges(location)}</span>${location.note&&!reading.guard?`<span class="chapter-note">${esc(location.note)}</span>`:''}</span></button>`;}).join('')}</div>`;
@@ -1099,7 +1120,8 @@ function search(str){
 }
 function rowHTML(p, extra=''){
   const alt = (p.alt && p.alt.length) ? ' · ' + esc(p.alt.slice(0,2).join(', ')) : '';
-  return `<button class="row" data-go="${p.id}" style="--c:var(--${TYPE_GROUP[p.t]||'set'})"><span class="ic">${pIcon(p)}</span><span class="tx"><b>${esc(p.n)}</b><small>${esc(TYPE_LABEL[p.t]||p.t)} · ${esc(p.r)}${alt}</small></span>${extra}</button>`;
+  const kind = p.id === 'moria' && !dirPick ? 'Illustrated map' : esc(TYPE_LABEL[p.t]||p.t);
+  return `<button class="row" data-go="${p.id}" style="--c:var(--${TYPE_GROUP[p.t]||'set'})"><span class="ic">${pIcon(p)}</span><span class="tx"><b>${esc(p.n)}</b><small>${kind} · ${esc(p.r)}${alt}</small></span>${extra}</button>`;
 }
 function listResults(list, title, sub){
   $('#search-status').textContent = sub || `${list.length} results`;
@@ -1109,7 +1131,12 @@ function listResults(list, title, sub){
 $('#m-search').addEventListener('click', e => { const go = e.target.closest('[data-go]'); if (go) { q.blur(); selectPlace(byId[go.dataset.go], { fly: true }); } });
 let qTimer;
 q.addEventListener('input', () => { qclear.classList.toggle('on', !!q.value); clearTimeout(qTimer); qTimer = setTimeout(() => {
-  if (!q.value.trim()) { if (activeCat) setCat(activeCat); else mode('explore'); return; }
+  if (!q.value.trim()) {
+    if (dirPick) listEndpoints();
+    else if (activeCat) setCat(activeCat);
+    else mode('explore');
+    return;
+  }
   const r = search(q.value); listResults(r, 'Results', `${r.length} for “${q.value.trim()}”`); mode('search'); if (sheetState === 'peek') setSheet('half');
 }, 80); });
 q.addEventListener('focus', () => { setFolded(false); if (dirPick) return; if (q.value.trim()) { mode('search'); } if (sheetState === 'peek') setSheet('half'); });
@@ -1129,6 +1156,11 @@ function selectPlace(p, opt={}){
   if(activeChapter && reading.guard){toast('Leave reading mode to open the full place story.');return;}
   clearTimeout(qTimer);
   if (dirPick) { setDirSlot(dirPick, p); return; }
+  if (p.id === 'moria' && !restoringURL && !opt.stayOnMap) {
+    saveView();
+    location.assign('/maps/moria/');
+    return;
+  }
   if (selected) { const m = MK.find(m => m.p === selected); if (m) m.el.classList.remove('sel'); }
   selected = p; const m = MK.find(m => m.p === p); if (m) { m.el.classList.add('sel'); }
   ringEl.classList.add('on');
@@ -1164,6 +1196,7 @@ function renderPlace(p){
     <button class="back" data-back>${ico('back')} Back</button>
     <div class="ph"><div class="big" style="--c:var(--${TYPE_GROUP[p.t]||'set'})">${pIcon(p)}</div><div class="t"><h1>${esc(p.n)}</h1>${alts}<div class="pills"><span class="pill acc">${esc(TYPE_LABEL[p.t]||p.t)}</span><span class="pill">${esc(p.r)}</span>${p.ap ? '<span class="pill" title="Position estimated from the text">≈ approx. position</span>' : ''}</div></div></div>
     <p class="desc">${esc(p.d)}</p>
+    ${moriaLink(p.id)}
     ${readingLink('places',p.id,'Read the place guide','place-guide')}
     ${fig}
     <div class="actions place-actions">
@@ -1259,6 +1292,7 @@ function openJourney(id){
     <div class="stat"><div><b>${estimateLabel(total)} mi</b><small>schematic route estimate</small></div><div><b>${j.legs.length}</b><small>waypoints · ${esc(j.legs[0].date.replace(/^\d+ \w+ /,''))}</small></div></div>
     <p class="src">The line joins the recorded waypoints and any mapped detours. Its estimated length uses the map's uneven scale; unrecorded bends and terrain are not represented.</p>
     ${readingLink('journeys',j.id,'Read the journey guide','journey-guide')}
+    ${moriaPassage(j.legs)}
     <div class="actions" style="grid-template-columns:1fr 1fr"><button class="abtn primary" data-play>${ico('play')}Follow the road</button><button class="abtn" data-hidej>${ico('x')}Hide route</button></div>
     <ul class="evl" id="jlegs">${j.legs.map((l, i) => `<li><button class="waypoint-button" data-leg="${i}"><b>${esc(l.date)}</b>${esc(l.place)}${l.note ? `<span class="sub"> — ${esc(l.note)}</span>` : ''}</button></li>`).join('')}</ul>`;
   el.dataset.j = id; mode('journey'); syncURL({place:null,journey:id,event:null}); focusPanel('journey'); if (sheetState === 'peek') setSheet('half');
@@ -1298,6 +1332,10 @@ function distanceEligible(p){ return !!p && !p._area && p.k < 4 && !['house','ha
 function estimateLabel(d){ return d > 0 && d < 1 ? '≈ less than 1' : '≈ ' + Number(d.toPrecision(2)).toLocaleString('en-US'); }
 function roadDays(distance, pace){ return distance * (4 / 3) / pace; }
 let dirA = null, dirB = null, dirPick = null;
+function listEndpoints(){
+  mode('search');
+  listResults(FEATURED.map(id => byId[id]), 'Pick a place', 'or tap the map');
+}
 function openDirections(a, b){ if (a) dirA = a; if (b) dirB = b; renderDirections(); mode('dir'); if (sheetState === 'peek') setSheet('half'); drawDir(); }
 function setDirSlot(slot, p){ if (slot === 'a') dirA = p; else dirB = p; dirPick = null; q.value = ''; qclear.classList.remove('on'); q.blur(); renderDirections(); mode('dir'); drawDir(); }
 function drawDir(){
@@ -1357,7 +1395,7 @@ function renderDirections(){
 $('#m-dir').addEventListener('click', e => {
   if (e.target.closest('[data-back]')) { dirPick = null; $('#dlayer') && $('#dlayer').remove(); return mode('explore'); }
   if (e.target.closest('[data-swap]')) { [dirA, dirB] = [dirB, dirA]; renderDirections(); drawDir(); return; }
-  const s = e.target.closest('[data-slot]'); if (s) { dirPick = s.dataset.slot; renderDirections(); q.value = ''; q.placeholder = dirPick === 'a' ? 'From…' : 'To…'; q.focus(); mode('search'); listResults(FEATURED.map(id => byId[id]), 'Pick a place', 'or tap the map'); }
+  const s = e.target.closest('[data-slot]'); if (s) { dirPick = s.dataset.slot; renderDirections(); q.value = ''; q.placeholder = dirPick === 'a' ? 'From…' : 'To…'; q.focus(); listEndpoints(); }
 });
 q.addEventListener('blur', () => { setTimeout(() => { q.placeholder = 'Search Middle-earth…'; }, 200); });
 
@@ -1488,12 +1526,20 @@ function restoreURL(){
 }
 window.addEventListener('popstate',restoreURL);
 function saveView(){ store.set('view', { s: V.s, tx: V.tx, ty: V.ty, width:viewport.width, height:viewport.height }); }
+function initialWorldView(){
+  const saved = store.get('view');
+  if (!saved?.s || ![saved.s,saved.tx,saved.ty,saved.width,saved.height].every(Number.isFinite)) return homeView();
+  const dx = viewport.width - saved.width, dy = viewport.height - saved.height;
+  // Keep the centre after rotating inside Moria. Back restores the original
+  // referrer, so it needs the navigation type instead of the link's referrer.
+  if ((dx || dy) && !document.referrer.startsWith(location.origin + '/maps/moria/')
+      && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return homeView();
+  return { s:saved.s, tx:saved.tx + dx/2, ty:saved.ty + dy/2 };
+}
 // ---------- init ----------
 renderExplore(); renderLayers(); applyLayers();
 (function init(){
-  const saved = store.get('view');
-  const h = homeView();
-  if (saved?.s && saved.width === viewport.width && saved.height === viewport.height) { Object.assign(V, saved); } else Object.assign(V, h);
+  Object.assign(V, initialWorldView());
   clamp(); apply(); svgLabelLOD(); lodPass(); setSheet('peek');
   // Let the inline map paint first; tiles take over a moment later.
   const startTiles = () => { if (!document.hidden) tiles.start(); };
