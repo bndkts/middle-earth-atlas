@@ -1,25 +1,32 @@
 // Deterministic art direction only: never move tree anchors or forest boundaries.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {grow} from './canopy.mjs';
 import {mirkwood} from './mirkwood.mjs';
-const profiles=['mirkwood','fangorn','lorien','old-forest'];
+import * as fangorn from './forest-fangorn.mjs';
+import * as lindon from './forest-lindon.mjs';
+import * as erynVorn from './forest-eryn-vorn.mjs';
+import * as lorien from './forest-lorien.mjs';
+import * as groves from './forest-groves.mjs';
+// Names for the groups of trees in the order of the sheet; the others stay as they are.
+const profiles=['mirkwood','fangorn','lorien','old-forest','chetwood',,'trollshaws','druadan','firien','ithilien','bindbole','woody-end','lossarnach','grey-wood','carrock','eregion','celebrant','harlindon','forlindon'];
+const GROWN=[fangorn,lindon,erynVorn,lorien,groves];
+export const FORESTS=GROWN.flatMap(f=>f.forests);
+const SYMBOLS=GROWN.flatMap(f=>f.symbols).map(([id,art])=>` <g id="${id}">${art}</g>\n`).join('');
+
+// Own symbols of a forest are called cn or mk plus a letter and a number, so Mirkwood's stay apart.
+function closed(html){
+  html=html.replace(/^ <g id="(?:cn|mk)[a-z]\d">.*\n/gm,'').replace(/^ <g id="ms0">/m,m=>SYMBOLS+m);
+  return groves.copses(FORESTS.reduce(grow,html));
+}
 
 export function refine(before){
   let group=0;
-  return mirkwood(before.replace(/^<g(?: id="[^"]+")? class="trees[^\n]+/gm,line=>{
+  return closed(mirkwood(before.replace(/^<g(?: id="[^"]+")? class="trees[^\n]+/gm,line=>{
     const profile=profiles[group++];
     if(!profile)return line;
-    line=line.replace(/^<g(?: id="[^"]+")? /,`<g id="woodland-${profile}" `);
-    if(profile==='mirkwood')return line; // planted by mirkwood.mjs
-    return line.replace(/<use href="#[^"]+" transform="translate\(([\d.]+) ([\d.]+)\)([^"]*)"\/>/g,(tag,x,y,transform)=>{
-      const seed=Math.round(+x*17+ +y*31);
-      let symbol;
-      if(profile==='fangorn')symbol=['tr4','tr4','tr0','tr1'][seed%4];
-      if(profile==='lorien')symbol=seed%4?'mallorn':'tr3';
-      if(profile==='old-forest')symbol=['tr4','tr4','tr2'][seed%3];
-      return `<use href="#${symbol}" transform="translate(${x} ${y})${transform}"/>`;
-    });
-  }));
+    return line.replace(/^<g(?: id="[^"]+")? /,`<g id="woodland-${profile}" `);
+  })));
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
@@ -27,5 +34,5 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const before=readFileSync(file,'utf8'),after=refine(before);
   if(process.argv.includes('--write'))writeFileSync(file,after);
   else if(after!==before){console.error('Woodland profiles need regeneration: bun scripts/refine-woodland.mjs --write');process.exitCode=1;}
-  else console.log('Four woodland profiles verified; anchors and boundaries unchanged.');
+  else console.log('Woodland profiles verified; anchors and boundaries unchanged.');
 }

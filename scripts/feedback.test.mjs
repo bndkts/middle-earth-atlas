@@ -19,7 +19,7 @@ test('Eryn Vorn is mapped on the Minhiriath side of the Brandywine mouth',()=>{
   assert.ok(forest.y>mouth.y,'The wooded cape must extend south of the river mouth');
   assert.ok(forest.x<720,'The woodland belongs on the existing coastal promontory');
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  const label=html.match(/<text class="ml ml-forest" x="(\d+)" y="(\d+)"[^>]*>ERYN VORN<\/text>/);
+  const label=html.match(/<text class="ml ml-forest ml-pale" x="(\d+)" y="(\d+)"[^>]*>ERYN VORN<\/text>/);
   assert.ok(label,'Eryn Vorn map label is required');
   assert.equal(Number(label[1]),forest.x);
   assert.equal(Number(label[2]),forest.y);
@@ -31,12 +31,10 @@ test('Eryn Vorn is mapped on the Minhiriath side of the Brandywine mouth',()=>{
     assert.ok(+x>mouth.x && +x<830,'Trees must lie between the Baranduin and Greyflood');
     assert.ok(Math.abs(+x-forest.x)<50 && Math.abs(+y-forest.y)<50,'Trees must surround the place marker');
   }
-  for(const layer of ['shadow','wash','wash-inner','wash-middle','wash-core','canopy']){
-    const element=html.match(new RegExp(`<path id="eryn-vorn-${layer}"[^>]* d="([^"]+)"`));
-    assert.ok(element,`Missing relocated forest layer: ${layer}`);
-    const coords=element[1].match(/-?\d+(?:\.\d+)?/g).map(Number);
-    for(let i=0;i<coords.length;i+=2) assert.ok(coords[i]>mouth.x && coords[i]<830,`${layer} must move with the trees`);
-  }
+  const wash=html.match(/<path id="eryn-vorn-wash"[^>]* d="([^"]+)"/);
+  assert.ok(wash,'The ground of the forest must stay identifiable');
+  const coords=wash[1].match(/-?\d+(?:\.\d+)?/g).map(Number);
+  for(let i=0;i<coords.length;i+=2) assert.ok(coords[i]>mouth.x && coords[i]<830,'The ground must move with the trees');
 });
 
 test('the lower Brandywine reaches the northwestern side of the wooded cape',()=>{

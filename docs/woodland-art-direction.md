@@ -1,16 +1,20 @@
 # Woodland art direction
 
-Four deliberately different profiles retain every existing tree anchor, scale,
-rotation, culling bucket, forest boundary and river geometry:
+Every wood on the sheet has a closed canopy in the same drawing and light, and a
+character of its own. No older tree, forest boundary or river moves for it. The
+recipes are illustrative, not a botanical survey or a claim about canonical
+boundaries.
 
-- Mirkwood: a closed roof of crowns, described below. Mixed silhouettes, more
-  spires in the northern portion and spreading crowns farther south. The precise
-  mixture and transition are illustrative, not a botanical survey or a claim
-  about a canonical boundary.
-- Fangorn: broad, old crowns and rooted trunks instead of a predominantly
-  conifer-like silhouette.
-- Lórien: a dedicated pale-trunked mallorn symbol with a layered golden crown.
-- Old Forest: predominantly bent, spreading trees with low companion crowns.
+| Wood | Character | Profile |
+| --- | --- | --- |
+| Mirkwood | one deep roof, dark towards Dol Guldur, described below | `scripts/mirkwood.mjs` |
+| Fangorn | few, huge, old crowns in moss and lichen green; thirteen ancient trees with bare roots and beards of lichen; Derndingle is a clearing with three birches behind a dark hedge | `scripts/forest-fangorn.mjs` |
+| The thin wood north of it | birches below Lothlórien, heavier and more olive towards Fangorn, open ground | `scripts/forest-fangorn.mjs` |
+| Lindon | airy birch and beech woods with flowering glades; low and sea-green in the west wind, fuller towards the mountains; Harlindon is the sunnier park | `scripts/forest-lindon.mjs` |
+| Eryn Vorn | the Black Wood: one small, nearly black stand of spruce, bent and low towards the sea | `scripts/forest-eryn-vorn.mjs` |
+| Lothlórien | silver pillars under layered golden crowns; a rich edge, palest around Caras Galadhon; Cerin Amroth is a green mound | `scripts/forest-lorien.mjs` |
+| Twelve small woods | the shared symbols in their own mixture: the Old Forest bent and blue-black, Drúadan Forest mostly spruce, Ithilien light and open | `scripts/forest-groves.mjs` |
+| Copses and orchards | single trees in the shared drawing, nothing added | `scripts/forest-groves.mjs` |
 
 These are original SVG drawings, not AI raster replacements or traced artwork.
 Gold is the atlas's seasonal convention, not a claim that mallorn leaves are
@@ -20,47 +24,57 @@ seasonal foliage. The [Fangorn](https://tolkiengateway.net/wiki/Fangorn_Forest)
 and [Mirkwood](https://tolkiengateway.net/wiki/Mirkwood) articles provide broader
 setting context; the exact visual recipes remain editorial.
 
-Run `bun scripts/refine-woodland.mjs --write` to apply the deterministic profiles;
-run without `--write` to check them. Outside Mirkwood the command changes symbol
-references only. It identifies the four existing leading forest groups; if their
-ordering is changed, update the profile mapping before regeneration.
+Run `bun scripts/refine-woodland.mjs --write` to draw all woods from fixed seeds;
+run without `--write` to check them. A second pass changes nothing. The script finds
+the leading forest groups by their order on the sheet; if that changes, update its
+`profiles` first. Geographic changes belong in the separate regional audit.
 
-This pass does not redraw mountain ranges or change geography. Geographic
-changes belong in the separate regional audit, not in decorative refinements.
+## How a wood grows
 
-## Mirkwood: the closed roof
+`scripts/canopy.mjs` holds the drawing and the planting; a profile answers, for any
+spot, which tone, which tree and which clump stands there.
 
-Mirkwood should read as one deep, old forest, not as loose trees on a green
-patch. `scripts/mirkwood.mjs`, called by the woodland script, draws everything
-from fixed seeds:
-
-- **Symbols.** `cn0`–`cn7` are clumps without trunks: a back row of crowns, the
-  gloom between the rows, a front row, then shade, light and fine marks. `cn3` and
-  `cn4` are spruces, `cn5` is low scrub, `cn6` one great crown, `cn7` a mixed group.
-  `mk0`–`mk4` are the taller trees, `mk5` a dead one, `mk6`–`mk8` stand at the edge
-  and show more of their stems. Light comes from the upper left, as everywhere on
-  the sheet. Crown marks sit on one diagonal: two tufts side by side above a third
-  look like a face.
-- **Roof.** Clumps fill the space between the trees and keep off the crowns of the
-  older ones; where those already stood behind each other, some stay half hidden.
-  Rivers keep open banks, and a narrow gap between the crowns marks the Elf-path and
-  the Old Forest Road, also when the road layer is off. Clearings stay around Emyn
-  Duir, Dol Guldur, the spiders and the place markers.
-- **Edge.** Single trees stand in loose groups up to 4 units outside the wash, whose
-  boundary is unchanged, and low scrub (class `hem`) hides its hem where no crown
-  reaches it. The cast shadow, the inner pools and the drawn outline are gone.
-- **Tone.** Every glyph takes three colours from its class: `a` olive or `b`
-  blue-green, from `0` (light rim) to `5` (gloom). The tone falls with the distance
-  from the edge, follows uneven swells in the roof, is lightest and richest in
-  spruce around Thranduil's Halls and darkest towards Dol Guldur. The shade on the
-  ground there must never spill over the boundary.
+- **Symbols.** `cn…` are clumps without trunks, `mk…` single trees; a letter after
+  that marks a symbol of one wood (`mkf0` Fangorn, `cnl0` Lindon, `mke0` Eryn Vorn,
+  `mkg0` Lothlórien). At most six plain parts, or the canvas cannot stamp them. Light
+  comes from the upper left, as everywhere on the sheet.
+- **Roof.** Clumps fill the space between the trees. Rivers, roads, peaks, hills and
+  the spots in `open` stay clear. Places with a marker belong into `open`.
+- **Edge.** Single trees stand up to 4 units outside the wash, whose boundary is
+  unchanged, and low scrub (class `hem`) hides its hem where no crown reaches it, but
+  never on a mountain flank or a river bank. No wood has a cast shadow, inner pools or
+  a drawn outline any more.
+- **Tone.** Every glyph takes three colours from its class: `a` warm or `b` cool, from
+  `0` (light rim) to `5` (gloom). Each wood sets them in its block of `src/map.css`;
+  a wood without a block uses the shared inks.
 - **Order.** Glyphs are painted by their foot from north to south. A new 300-unit
   bucket group starts only where a crown of the neighbouring bucket lies in between,
   so that no seam shows where two buckets meet.
-  The 125 pines set by hand along the edge joined this order (class `fr`), at their
-  old places; otherwise they would stand on top of the roof.
-- **First paint.** Clumps and edge trees are hidden while `#map` has the class
-  `boot`, so that the inline map starts as light as before.
+- **First paint.** Clumps and edge trees are hidden while `#map` has the class `boot`.
+- **Budget.** New glyphs cost the start of the map time. `limit` ends the filling of
+  holes; the totals per wood are pinned in the tests.
+- **Names.** Lettering on a wood needs help: `ml-wood` for dark ink with a full halo,
+  `ml-pale` for pale letters on the darkest woods, and for the small HTML names the
+  set `WOODED` in `src/app.js`.
 
-All 740 older trees keep their anchor, scale and rotation; `scripts/woodland.test.mjs`
-pins them with a digest, limits the new glyphs and keeps rivers and Dol Guldur open.
+`scripts/woodland.test.mjs` pins all 1,927 older trees with a digest, limits the new
+glyphs and keeps rivers and cleared places open.
+
+## Mirkwood
+
+Mirkwood should read as one deep, old forest, not as loose trees on a green patch.
+
+- `cn0`–`cn7` have a back row of crowns, the gloom between the rows, a front row, then
+  shade, light and fine marks. `cn3` and `cn4` are spruces, `cn5` is low scrub, `cn6`
+  one great crown, `cn7` a mixed group. `mk0`–`mk4` are the taller trees, `mk5` a dead
+  one, `mk6`–`mk8` stand at the edge and show more of their stems. Crown marks sit on
+  one diagonal: two tufts side by side above a third look like a face.
+- Where older trees already stood behind each other, some stay half hidden. A narrow
+  gap between the crowns marks the Elf-path and the Old Forest Road, also when the road
+  layer is off. Clearings stay around Emyn Duir, Dol Guldur, the spiders and the markers.
+- The tone falls with the distance from the edge, follows uneven swells in the roof, is
+  lightest and richest in spruce around Thranduil's Halls and darkest towards Dol
+  Guldur. The shade on the ground there must never spill over the boundary.
+- The 125 pines set by hand along the edge joined the order (class `fr`), at their old
+  places; otherwise they would stand on top of the roof. The hand-set trees of Fangorn
+  and Lothlórien did the same.

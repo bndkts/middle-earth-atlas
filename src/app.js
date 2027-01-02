@@ -105,8 +105,10 @@ function landmarkScale(s){
   return Math.min(2.4, 1.42 / Math.sqrt(s), 2.25 / s);
 }
 const MK = [];
-// Names that lie on the closed canopy of Mirkwood need their full halo.
-const WOODED = new Set(['woodland-realm','eryn-lasgalen','enchanted-river','emyn-duir','long-marshes','the-plains']);
+// Names that lie on a closed canopy need their full halo.
+const WOODED = new Set(['woodland-realm','eryn-lasgalen','enchanted-river','emyn-duir','long-marshes','the-plains',
+  'withywindle','windle-reach','old-forest','chetwood','bindbole-wood','eastfarthing','trollshaws','druadan-forest','grey-wood','stonewain-valley',
+  'firien-wood','firien-dale','mering-stream','north-ithilien','south-ithilien','morgulduin','lossarnach','forlindon','harlindon','egladil']);
 (function buildMarkers(){
   const frag = document.createDocumentFragment();
   PLACES.forEach((p, i) => {

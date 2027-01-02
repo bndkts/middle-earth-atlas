@@ -41,28 +41,24 @@
 .fwash{stroke:none;opacity:.74}
 .fwash.f-std{fill:var(--forest)}.fwash.f-dark{fill:#537247}.fwash.f-deep{fill:var(--forest-deep)}
 .fwash.f-gold{fill:var(--forest-gold)}.fwash.f-sparse{fill:var(--forest);fill-opacity:.5}
-.fcanopy{fill:none;stroke:var(--forest-ink);stroke-width:.7;stroke-linejoin:round;opacity:.7}
-.fshadow{fill:var(--ink);opacity:.12}
-.fwash2{fill:var(--forest-ink);opacity:.055}
-.z-hi .fcanopy{opacity:.35}
-.trt{stroke:var(--ink);stroke-width:.8;fill:none}
-.trc{fill:var(--tc,var(--tree));stroke:var(--ink);stroke-width:calc(.1px + var(--zs,1) * .2px);stroke-linejoin:round;stroke-linecap:round}
 .trb{fill:var(--ink-warm)}
-.tr-shade{fill:var(--ink);fill-opacity:.18}
-.tr-detail{fill:none;stroke:var(--ink);stroke-width:calc(.06px + var(--zs,1) * .14px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.6}
 .tr-birch{fill:var(--land-hi);stroke:var(--ink-warm);stroke-width:.18;stroke-linejoin:round}
-.z-vlo .tr-detail,.z-lo .tr-detail{display:none}
-.z-vlo .tr-shade,.z-vlo .trs{display:none}
+.z-vlo .trs{display:none}
 /* Regional silhouettes carry the distinction, not just a different green wash. */
-#woodland-fangorn .tr-detail,#woodland-old-forest .tr-detail{stroke-width:.3;opacity:.8}
-#woodland-lorien .tr-birch{fill:#eee0b5}
 /* Mirkwood: a closed roof of crowns. Every glyph takes its three tones from its class:
    a olive, b blue-green, 0 the light rim to 5 the gloom around Dol Guldur. */
 .cnc{fill:var(--tc);stroke:var(--ink);stroke-width:calc(.08px + var(--zs,1) * .17px);stroke-linejoin:round}
 .cnw{fill:var(--dead,#5a4a3a);stroke:var(--ink);stroke-width:calc(.05px + var(--zs,1) * .15px);stroke-linejoin:round}
 .cnl{fill:var(--tl)}.cns{fill:var(--ts);fill-opacity:.62}.cng{fill:var(--ts);fill-opacity:.8}
 .cnt{fill:none;stroke:var(--ts);stroke-width:calc(var(--tick,1) * (.07px + var(--zs,1) * .17px));stroke-linecap:round;stroke-opacity:.85}
-.z-lo #woodland-mirkwood{--tick:0}
+.z-lo #forest-trees{--tick:0}
+/* Inks of every closed wood that brings none of its own. */
+#forest-trees .a0{--tc:#93a866;--tl:#b9c78b;--ts:#4f6133}#forest-trees .b0{--tc:#8ba371;--tl:#b1c397;--ts:#48603c}
+#forest-trees .a1{--tc:#839a57;--tl:#aaba7b;--ts:#45582d}#forest-trees .b1{--tc:#7b9561;--tl:#a1b686;--ts:#3f5635}
+#forest-trees .a2{--tc:#728a4a;--tl:#98a96c;--ts:#3a4c26}#forest-trees .b2{--tc:#6a8553;--tl:#90a676;--ts:#35492d}
+#forest-trees .a3{--tc:#61793e;--tl:#869859;--ts:#304020}#forest-trees .b3{--tc:#597446;--tl:#7e9566;--ts:#2b3e26}
+#forest-trees .a4{--tc:#516834;--tl:#74864b;--ts:#273619}#forest-trees .b4{--tc:#4a633b;--tl:#6c8257;--ts:#22341f}
+#forest-trees .a5{--tc:#43572b;--tl:#637440;--ts:#1f2c14}#forest-trees .b5{--tc:#3c5231;--tl:#5b7049;--ts:#1b2a19}
 #woodland-mirkwood .a0{--tc:#90a166;--tl:#b5c186;--ts:#4b5a31}#woodland-mirkwood .b0{--tc:#8a9d69;--tl:#aebe88;--ts:#465a39}
 #woodland-mirkwood .a1{--tc:#7d9059;--tl:#a4b279;--ts:#415333}#woodland-mirkwood .b1{--tc:#758a5f;--tl:#99ab7b;--ts:#3b5136}
 #woodland-mirkwood .a2{--tc:#6b7f4f;--tl:#90a06b;--ts:#374a2f}#woodland-mirkwood .b2{--tc:#637755;--tl:#85986e;--ts:#344835}
@@ -71,6 +67,59 @@
 #woodland-mirkwood .a5{--tc:#3e4c37;--tl:#566548;--ts:#202d22}#woodland-mirkwood .b5{--tc:#374639;--tl:#4c5c49;--ts:#1d2b27}
 .fwash.mirk{fill:#6d8150;opacity:.7}
 #woodland-mirkwood :is(.a4,.b4){--dead:#8b8270}
+/* The other closed woods share the drawing and bring their own inks. */
+/* forest: fangorn */
+#woodland-fangorn .a0{--tc:#8b8f4f;--tl:#b3b577;--ts:#4a4a28}#woodland-fangorn .b0{--tc:#84915f;--tl:#abb585;--ts:#454f32}
+#woodland-fangorn .a1{--tc:#777d45;--tl:#a0a465;--ts:#404325}#woodland-fangorn .b1{--tc:#718053;--tl:#98a477;--ts:#3b472d}
+#woodland-fangorn .a2{--tc:#656d3c;--tl:#8b9156;--ts:#363a22}#woodland-fangorn .b2{--tc:#5f6f48;--tl:#839067;--ts:#323e28}
+#woodland-fangorn .a3{--tc:#545d35;--tl:#777e4c;--ts:#2d321e}#woodland-fangorn .b3{--tc:#4f5f3f;--tl:#707e58;--ts:#293422}
+#woodland-fangorn .a4{--tc:#464f2e;--tl:#646b41;--ts:#262b1b}#woodland-fangorn .b4{--tc:#425136;--tl:#5e6c4b;--ts:#222c1d}
+#woodland-fangorn .a5{--tc:#3a4228;--tl:#535a38;--ts:#1e2317}#woodland-fangorn .b5{--tc:#36442d;--tl:#4d5a3e;--ts:#1b2418}
+#woodland-celebrant .a0{--tc:#aaae59;--tl:#d2d38a;--ts:#63632f}#woodland-celebrant .b0{--tc:#9cab62;--tl:#c6cf90;--ts:#586438}
+#woodland-celebrant .a1{--tc:#949f55;--tl:#bec57f;--ts:#545a2e}#woodland-celebrant .b1{--tc:#8b9b59;--tl:#b5c083;--ts:#4e5a32}
+#woodland-celebrant .a2{--tc:#838f4f;--tl:#adb573;--ts:#4a502c}#woodland-celebrant .b2{--tc:#79894f;--tl:#a2ae74;--ts:#44502d}
+#woodland-celebrant .a3{--tc:#717d47;--tl:#99a266;--ts:#404728}#woodland-celebrant .b3{--tc:#677b4d;--tl:#8c9d6c;--ts:#38462a}
+#woodland-celebrant .a4{--tc:#5f6b3e;--tl:#848e59;--ts:#363d24}#woodland-celebrant .b4{--tc:#576a43;--tl:#788a5d;--ts:#2f3c25}
+#woodland-celebrant .a5{--tc:#525d37;--tl:#737d4e;--ts:#2e351f}#woodland-celebrant .b5{--tc:#4a5b3a;--tl:#697a51;--ts:#283420}
+#woodland-fangorn :is([class^=a],[class^=b]){--dead:#8b7f62}
+.fwash.fang{fill:#5f6c44;opacity:.8}.fwash.celb{fill:#8fa066;fill-opacity:1;opacity:.55}
+/* forest: lindon */
+/* Silver bark and a softer contour; a fresh green to leeward, b sea-green. */
+:is(#woodland-forlindon,#woodland-harlindon){--ink:#424a2f;--ink-warm:#8d8571}
+:is(#woodland-forlindon,#woodland-harlindon) .a0{--tc:#b6c87e;--tl:#dae5aa;--ts:#667a3c}:is(#woodland-forlindon,#woodland-harlindon) .b0{--tc:#a9c38f;--tl:#cfe0b7;--ts:#597652}
+:is(#woodland-forlindon,#woodland-harlindon) .a1{--tc:#a3ba6e;--tl:#cad99a;--ts:#576d36}:is(#woodland-forlindon,#woodland-harlindon) .b1{--tc:#97b580;--tl:#bfd4a6;--ts:#4c6948}
+:is(#woodland-forlindon,#woodland-harlindon) .a2{--tc:#8fa95f;--tl:#b8ca84;--ts:#4a6132}:is(#woodland-forlindon,#woodland-harlindon) .b2{--tc:#84a671;--tl:#acc594;--ts:#415e41}
+:is(#woodland-forlindon,#woodland-harlindon) .a3{--tc:#7b9752;--tl:#a4b973;--ts:#3f562c}:is(#woodland-forlindon,#woodland-harlindon) .b3{--tc:#709462;--tl:#99b382;--ts:#375138}
+:is(#woodland-forlindon,#woodland-harlindon) .a4{--tc:#688546;--tl:#91a863;--ts:#354b27}:is(#woodland-forlindon,#woodland-harlindon) .b4{--tc:#5e8253;--tl:#84a170;--ts:#2e4631}
+.fwash.lind{fill:#b4c686;fill-opacity:1;opacity:.75}
+/* forest: eryn-vorn */
+#eryn-vorn-trees .a0{--tc:#6f8757;--tl:#93a874;--ts:#374a30}#eryn-vorn-trees .b0{--tc:#638367;--tl:#86a486;--ts:#30483a}
+#eryn-vorn-trees .a1{--tc:#5c7549;--tl:#7c9363;--ts:#2e402a}#eryn-vorn-trees .b1{--tc:#507059;--tl:#6d8a72;--ts:#283e33}
+#eryn-vorn-trees .a2{--tc:#4b6240;--tl:#687f57;--ts:#263623}#eryn-vorn-trees .b2{--tc:#415d4c;--tl:#597563;--ts:#20332c}
+#eryn-vorn-trees .a3{--tc:#3c5136;--tl:#55694a;--ts:#1e2c1e}#eryn-vorn-trees .b3{--tc:#344c40;--tl:#4a6353;--ts:#1a2924}
+#eryn-vorn-trees .a4{--tc:#31432d;--tl:#465940;--ts:#182319}#eryn-vorn-trees .b4{--tc:#2a3e35;--tl:#3c5246;--ts:#15221e}
+#eryn-vorn-trees .a5{--tc:#273725;--tl:#394a33;--ts:#131c15}#eryn-vorn-trees .b5{--tc:#21322c;--tl:#31443a;--ts:#111b18}
+#eryn-vorn-trees{--ink-warm:#54453a} /* stems in the shade */
+.fwash.vorn{fill:#26352a;opacity:.9}
+/* forest: lorien */
+/* Pillars of silver: the bark and its contour take their colours from these two. */
+#woodland-lorien{--land-hi:#e3e1d6;--ink-warm:#5f5a50}
+#woodland-lorien .a0{--tc:#f5da83;--tl:#fef3c0;--ts:#bd8f3a}#woodland-lorien .b0{--tc:#f1db88;--tl:#fdf4c4;--ts:#b39142}
+#woodland-lorien .a1{--tc:#efcd67;--tl:#fcebaa;--ts:#b0802e}#woodland-lorien .b1{--tc:#ead37b;--tl:#f9ecb2;--ts:#a6833a}
+#woodland-lorien .a2{--tc:#e5bd51;--tl:#f6de8f;--ts:#a07126}#woodland-lorien .b2{--tc:#e1c060;--tl:#f4df98;--ts:#9a712d}
+#woodland-lorien .a3{--tc:#d8ac43;--tl:#ecce76;--ts:#8f6220}#woodland-lorien .b3{--tc:#d6ae4a;--tl:#ebd080;--ts:#8b6224}
+/* Cerin Amroth: grass as green as spring under a golden crown. */
+#woodland-lorien .am{--tc:#8aa04c;--tl:#f4dc86;--ts:#b9cd78;--dead:#c8983c;--land-hi:#f8f6ee}
+.fwash.gild{fill:#e9cb70;opacity:.7}
+/* forest: groves */
+#woodland-old-forest .a0{--tc:#6d8262;--tl:#8fa181;--ts:#33452f}#woodland-old-forest .b0{--tc:#5f7b68;--tl:#829b88;--ts:#2c4537}
+#woodland-old-forest .a1{--tc:#5c7253;--tl:#7c906f;--ts:#2b3b28}#woodland-old-forest .b1{--tc:#4f6b5a;--tl:#708a78;--ts:#253b30}
+#woodland-old-forest .a2{--tc:#4c6246;--tl:#6b7e5f;--ts:#233121}#woodland-old-forest .b2{--tc:#405b4c;--tl:#5f7868;--ts:#1e3228}
+#woodland-old-forest .a3{--tc:#3f5339;--tl:#5b6d50;--ts:#1c281b}#woodland-old-forest .b3{--tc:#344c40;--tl:#516859;--ts:#182821}
+#woodland-old-forest .a4{--tc:#344630;--tl:#4d5e44;--ts:#162016}#woodland-old-forest .b4{--tc:#2b3f36;--tl:#45594d;--ts:#12201a}
+#woodland-old-forest .a5{--tc:#2a3a28;--tl:#414f3a;--ts:#111910}#woodland-old-forest .b5{--tc:#233430;--tl:#3a4b44;--ts:#0e1916}
+.fwash.grove{fill-opacity:1;opacity:.62}.fwash.ithil{opacity:.4}
+/* forests end */
 /* hills & mountains
    Contours thin out as the map comes closer. Glyph parts live inside <use>, where
    `.z-hi .pkl` never matches: only inherited variables such as --zs get through. */
@@ -211,15 +260,15 @@
 .ml-reg{font-weight:600;opacity:.68;letter-spacing:.23em;stroke-width:.10em}.ml-reg.ash{fill:#23170f;opacity:.76}
 .ml-sub{font-weight:600;opacity:.84}.ml-sub.ash{fill:#23170f;opacity:1}
 .ml-forest{font-weight:600;fill:var(--forest-ink);opacity:.85}
-/* Fangorn is darker and Lothlórien yellower than the sheet: darker ink, a fuller halo */
-.ml-wood{fill:#22351a;opacity:1;stroke-width:.24em}.ml-gold{fill:#4a3208;opacity:1;stroke-width:.24em}
+/* woods are darker and Lothlórien yellower than the sheet: darker ink, a fuller halo */
+.ml-wood{fill:#22351a;opacity:1;stroke-width:.24em}.ml-sub.ml-wood{fill:var(--ink)}.ml-gold{fill:#3d2906;opacity:1;stroke-width:.3em}
 .ml-mtn{font-weight:600;fill:var(--ink);opacity:.86;letter-spacing:.25em}
 .ml-water,.ml-sea,.ml-seasub{font-family:'IM Fell English',Georgia,serif;font-style:italic;fill:var(--river-ink);letter-spacing:.12em;stroke:var(--land);font-weight:400}
 .ml-sea,.ml-seasub{stroke:var(--sea)}
 .ml-sea{opacity:.6;letter-spacing:.4em}.ml-seasub{opacity:.5}
 .ml-water{opacity:.85}.ml-water.bitter{fill:#22332f;opacity:1}
 .ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}.tl-on .ml-hist{opacity:.8}
-/* on Mirkwood's closed canopy ink would sink in: pale letters with a dark edge */
+/* on a dark closed canopy ink would sink in: pale letters with a dark edge */
 .ml-pale{fill:#f3e8c9;stroke:#22331a}
 .ml-cap{font-family:'IM Fell English',Georgia,serif;font-style:italic;font-weight:400;fill:var(--ink);opacity:.62;letter-spacing:.3em;stroke:none}
 .ml.hid{opacity:0;pointer-events:none!important}
@@ -246,7 +295,7 @@
 .z-lo .waves{opacity:.94}
 .z-lo .wvl{stroke-width:1.5}
 .z-hi .waves{opacity:.35}
-.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
+.z-hi .land{stroke-width:calc(var(--zs,1) * .9px)}
 
 /* ---------- zoom LOD ----------
    Glyphs are tagged d2/d3 by their rendered size; below ~2 CSS px they are dropped,
@@ -265,7 +314,7 @@
 .gc-grass,.gc-heath{opacity:.9}.gc-hummock{opacity:.8}
 .z-vlo .ground{display:none}
 /* Until app.js starts the tiles, the first paint leaves out details and river banks. */
-.boot .wilds,.boot .ashland,.boot .banks,.boot #woodland-mirkwood :is([href^="#cn"],.rim){display:none}
+.boot .wilds,.boot .ashland,.boot .banks,.boot #forest-trees :is([href^="#cn"],.rim){display:none}
 
 /* ground cover & easter eggs */
 /* Architectural vignettes: carved stone, fine masonry, and muted timber.

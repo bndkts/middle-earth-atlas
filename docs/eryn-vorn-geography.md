@@ -12,9 +12,9 @@ The earlier river drawing emptied into the inlet east of the existing cape.
 Moving only the woodland east of that river left it inland. The correction
 reroutes the lower Baranduin to the cape's northwestern shore and places the
 forest on the existing promontory. The coastline itself is retained. The river
-fill, estuary fade, river-label path, mouth marker, forest washes, trees and
+fill, estuary fade, river-label path, mouth marker, forest wash, trees and
 forest marker must remain consistent. Tree visibility buckets must follow their
-coordinates. The woodland and its shadow must remain on land.
+coordinates. The wash and every tree must remain on land.
 
 References checked on 2026-09-13:
 

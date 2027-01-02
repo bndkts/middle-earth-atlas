@@ -35,8 +35,8 @@ weaker shade let the main ridge lead instead of dissolving into noise.
   zoom .345 it stands above the Sea of Núrnen, clear of Pelargir's label on a phone.
 - `lodPass` hides a whole name as soon as one letter meets a landmark or a major city.
   Check a moved name on a phone, a laptop and a large screen.
-- Woods get their own ink: pale letters on Mirkwood's canopy, dark ones with a full
-  halo on Fangorn and Lothlórien.
+- Woods get their own ink: pale letters (`ml-pale`) on Mirkwood, Eryn Vorn and the Old
+  Forest, dark ones with a full halo (`ml-wood`, `ml-gold`) on the others.
 - After moving a name run `node scripts/refine-regions.mjs --write`: grass and stones
   give way to the letters.
 

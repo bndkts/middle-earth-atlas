@@ -57,10 +57,10 @@ test('river mouths retain channel-scale widths instead of triangular flares', ()
   }
 });
 
-test('Eryn Vorn woodland and its shadow stay on the coastal landmass', () => {
+test('Eryn Vorn stays on the coastal landmass', () => {
   const coast = outline(html.match(/<path id="landp"[^>]* d="([^"]+)"/)[1]);
   const layers = [...html.matchAll(/<path id="eryn-vorn-[^"]+"[^>]*>/g)];
-  assert.equal(layers.length, 6);
+  assert.equal(layers.length, 1, 'only the ground of the forest lies under its trees');
   for (const [element] of layers) {
     const [dx, dy] = element.match(/transform="translate\((\S+) (\S+)\)"/)?.slice(1).map(Number) || [0, 0];
     for (const [x, y] of outline(element.match(/ d="([^"]+)"/)[1])) {
@@ -94,7 +94,7 @@ test('tree silhouettes render above hill and mountain fills but below rivers and
   });
   assert.deepEqual(layers, [...layers].sort((a, b) => a - b));
 
-  const trees = [...html.matchAll(/<g class="trees\b[^"]*"[^>]*>/g)];
+  const trees = [...html.matchAll(/<g(?: id="[^"]+")? class="trees\b[^"]*"[^>]*>/g)];
   assert.ok(trees.length > 0, 'Tree artwork must remain present');
   for (const tree of trees) {
     assert.ok(tree.index > layers[3] && tree.index < layers[4],
@@ -161,11 +161,11 @@ test('glyph contours scale through inherited variables, not selectors that never
     assert.doesNotMatch(css,new RegExp('\\.z-\\w+ \\.'+part+'[^{]*\\{stroke-width'),part);
   }
   // Crowns thin out only partly, or dark woods would run together.
-  assert.match(css,/^\.trc\{[^}]*stroke-width:calc\(\.1px \+ var\(--zs,1\)/m);
+  assert.match(css,/^\.cnc\{[^}]*stroke-width:calc\(\.08px \+ var\(--zs,1\)/m);
 });
 
 test('regional washes are soft gradients without a cut-out outline',()=>{
   assert.doesNotMatch(html,/class="tone"|url\(#tone\d/);
   assert.match(html,/fill="url\(#wash-brown\)"/);
-  assert.doesNotMatch(html,/class="fcanopy2|class="[^"]*\bcw"/,'no pale inner line or oval around woods');
+  assert.doesNotMatch(html,/class="(?:fcanopy|fshadow|fwash2)|class="[^"]*\bcw"/,'no drawn outline, cast shadow or oval around woods');
 });
