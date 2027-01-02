@@ -189,7 +189,8 @@ function create(o) {
     const sym = ref && ref[0] === '#' ? symbolFor(svg, ref.slice(1)) : null, m = sym && matrixOf(use.getAttribute('transform'));
     if (!m) return null;
     const x = +use.getAttribute('x') || 0, y = +use.getAttribute('y') || 0;
-    const c = ctxOf(chain, use.getAttribute('class') || '', use.getAttribute('style') || '', false);
+    // rim, hem and fr are notes of the woodland script: no style, so no colours of their own.
+    const c = ctxOf(chain, (use.getAttribute('class') || '').replace(/ (?:rim|hem|fr)\b/g, ''), use.getAttribute('style') || '', false);
     if (!c.syms.has(sym)) { c.syms.add(sym); for (const sh of sym.shapes) c.sigs.add(sh.sig); }
     return { s: sym, c: c.i, m: [m[0], m[1], m[2], m[3], m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]], k: Math.sqrt(Math.max(m[0] * m[0] + m[1] * m[1], m[2] * m[2] + m[3] * m[3])) };
   }

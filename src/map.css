@@ -315,6 +315,10 @@
 .z-vlo .ground{display:none}
 /* Until app.js starts the tiles, the first paint leaves out details and river banks. */
 .boot .wilds,.boot .ashland,.boot .banks,.boot #forest-trees :is([href^="#cn"],.rim){display:none}
+/* Until the tiles arrive the woods are plain shapes: all crowns in full cost a slow phone half a second. */
+.sketch .wilds,.sketch .ashland,.sketch .banks,.sketch #forest-trees :is([href^="#cn"],.rim){visibility:hidden}
+:is(.boot,.sketch) #forest-trees{--fine:hidden}
+.cng,.cns,.cnl,.cnt,.trs{visibility:var(--fine,inherit)}
 
 /* ground cover & easter eggs */
 /* Architectural vignettes: carved stone, fine masonry, and muted timber.

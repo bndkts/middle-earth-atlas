@@ -55,7 +55,9 @@ spot, which tone, which tree and which clump stands there.
   bucket group starts only where a crown of the neighbouring bucket lies in between,
   so that no seam shows where two buckets meet.
   Woods that touch stand on the sheet from north to south for the same reason.
-- **First paint.** Clumps and edge trees are hidden while `#map` has the class `boot`.
+- **First paint.** Until the tiles are ready the woods are a sketch: no clumps, no edge
+  trees, and the older trees without shade (`boot`, then `sketch` on `#map`). Drawing every
+  crown as SVG first cost a slow phone half a second.
 - **Budget.** New glyphs cost the start of the map time. `limit` ends the filling of
   holes; the tests hold an upper limit for each wood.
 - **Names.** Lettering on a wood needs help: `ml-wood` for dark ink with a full halo,

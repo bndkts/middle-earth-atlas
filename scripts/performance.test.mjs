@@ -21,6 +21,7 @@ function harness() {
       remove(...names) { names.forEach(n => classes.delete(n)); },
       toggle(name, on = !classes.has(name)) { if (on) classes.add(name); else classes.delete(name); },
       contains(name) { return classes.has(name); },
+      replace(a, b) { const had = classes.delete(a); if (had) classes.add(b); return had; },
     },
     addEventListener(name, fn) { this.listeners[name] = fn; },
     setAttribute() {}, setPointerCapture() {}, closest() { return null; },
@@ -185,7 +186,9 @@ test('the inline terrain is retired once, after tiles are live and never mid-ges
     BUCKETS: [{}, {}], gesturing: false,
     window: { ATLAS_TILES: { create(o) { options = o; return tiles; } } },
   });
+  map.classList.add('boot');
   h.run(section('const baseEl =', 'const tileView ='));
+  assert.ok(map.classList.contains('sketch') && !map.classList.contains('boot'), 'a light sketch until the tiles are there');
   assert.equal(options.root, h.context.$('#tiles'));
   assert.equal(options.coarse, true);
   assert.equal(typeof options.glyphs, 'string');
@@ -199,7 +202,7 @@ test('the inline terrain is retired once, after tiles are live and never mid-ges
   h.context.gesturing = false;
   h.run('retireVector()');
   assert.equal(removed, 1);
-  assert.ok(map.classList.contains('tiled'));
+  assert.ok(map.classList.contains('tiled') && !map.classList.contains('sketch'));
   assert.equal(h.context.BUCKETS.length, 0, 'no culling work left for removed art');
   assert.equal(h.run('vector'), false);
   h.run('retireVector()'); options.onLive();
@@ -220,8 +223,10 @@ test('without a usable tile module the inline map stays in charge', () => {
       mapEl: map, MAPW: 2600, MAPH: 2300, isDesktop: () => false, coarsePointer: { matches: true },
       BUCKETS: [{}], gesturing: false, window: win,
     });
+    map.classList.add('boot');
     h.run(section('const baseEl =', 'const tileView ='));
     assert.equal(h.run('tiles.live'), false, name);
+    assert.ok(!map.classList.contains('sketch') && !map.classList.contains('boot'), name + ': the full drawing shows');
     assert.equal(h.run('tiles.failed'), true, name);
     // Everything app.js asks of the engine is a harmless no-op.
     h.run("tiles.index(); tiles.start(); tiles.view({}, null); tiles.settle(); tiles.resize(); tiles.suspend(); tiles.resume()");

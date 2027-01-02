@@ -57,8 +57,11 @@ test('the roof leaves rivers, Dol Guldur and the paper outside open',()=>{
 
 test('the new growth stays out of the first paint',()=>{
   assert.match(css,/\.boot #forest-trees :is\(\[href\^="#cn"\],\.rim\)[^{]*\{display:none\}/);
-  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),shown=app.indexOf("classList.remove('boot')");
-  assert.ok(shown>0&&shown<app.indexOf('engine.index('),'everything is shown before the tiles read the map');
+  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),shown=app.indexOf("classList.replace('boot', 'sketch')");
+  assert.ok(shown>0&&shown<app.indexOf('engine.index('),'everything is laid out before the tiles read the map');
+  assert.match(css,/\.sketch #forest-trees :is\(\[href\^="#cn"\],\.rim\)\{visibility:hidden\}/,'hidden, but measured');
+  for(const end of ['onFail: finishSketch','catch (e) { finishSketch(); return noTiles; }',"add('tiled'); finishSketch()",'setTimeout(finishSketch'])
+    assert.ok(app.includes(end),'the sketch ends with '+end);
 });
 
 // ---------- the other woods ----------
