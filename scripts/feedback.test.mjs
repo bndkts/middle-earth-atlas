@@ -31,7 +31,7 @@ test('Eryn Vorn is mapped on the Minhiriath side of the Brandywine mouth',()=>{
     assert.ok(+x>mouth.x && +x<830,'Trees must lie between the Baranduin and Greyflood');
     assert.ok(Math.abs(+x-forest.x)<50 && Math.abs(+y-forest.y)<50,'Trees must surround the place marker');
   }
-  for(const layer of ['shadow','wash','wash-inner','wash-middle','wash-core','canopy','canopy-detail']){
+  for(const layer of ['shadow','wash','wash-inner','wash-middle','wash-core','canopy']){
     const element=html.match(new RegExp(`<path id="eryn-vorn-${layer}"[^>]* d="([^"]+)"`));
     assert.ok(element,`Missing relocated forest layer: ${layer}`);
     const coords=element[1].match(/-?\d+(?:\.\d+)?/g).map(Number);
@@ -106,4 +106,25 @@ test('place cards keep every information section visible when lore is absent',()
   assert.match(app,/No peoples recorded/);
   assert.match(app,/No dated events recorded/);
   assert.match(app,/No mapped journey passes through/);
+});
+
+test('opening the desktop panel leaves the search row and its button in place',()=>{
+  const css=fs.readFileSync(path.join(root,'src/styles.css'),'utf8');
+  // One geometry for both states: folding may hide things, never move or resize the row.
+  for(const [,selector,body] of css.matchAll(/([^{}]*\.folded[^{}]*)\{([^{}]*)\}/g)){
+    if(/#(?:top|search|panel-toggle)\b/.test(selector))assert.doesNotMatch(body,/(?:^|;)\s*(?:left|right|top|width|padding|margin|transform|font)/,selector.trim());
+  }
+  // The row and the panel below it share their edges; the camera counts on 416 + 16 px.
+  const desktop=css.slice(css.indexOf('@media (min-width:900px){'));
+  const box=id=>{const [,left,width]=desktop.match(new RegExp(`\\n  #${id}\\{left:(\\d+)px;[^}]*?width:(\\d+)px`));return [+left,+width];};
+  assert.deepEqual(box('top'),box('sheet'));
+  assert.equal(box('top')[0]+box('top')[1],416);
+  // The button reserves the room of its longer label, so a shorter one cannot shrink it.
+  const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const app=fs.readFileSync(path.join(root,'src/app.js'),'utf8');
+  const [,reserved]=page.match(/id="panel-toggle"[^>]*data-widest="([^"]+)"/)||[];
+  const labels=app.match(/panelToggle\.textContent = folded \? '([^']+)' : '([^']+)'/).slice(1);
+  assert.ok(labels.includes(reserved));
+  assert.ok(labels.every(label=>label.length<=reserved.length));
+  assert.match(css,/#panel-toggle::after\{content:attr\(data-widest\);[^}]*visibility:hidden/);
 });

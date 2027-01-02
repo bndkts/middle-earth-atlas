@@ -25,11 +25,11 @@ function readingLink(kind,id,label,className='pill'){
 }
 const mapEl = $('#map'), world = $('#world'), mkLayer = $('#markers'), dyn = $('#dyn'), sheet = $('#sheet'), body = $('#sheetbody');
 // Read dimensions only at startup/resize, never after map style writes in a frame.
-const viewport = {chromeTop:100};
+const viewport = {chromeTop:100, folded:true, mapOnly:false};
 function measureToolbar(){
   const rect = $('#top').getBoundingClientRect();
   // Ignore provisional WebKit bounds outside the viewport until layout settles.
-  if (rect.bottom >= 0 && rect.bottom <= viewport.height) viewport.chromeTop = rect.bottom;
+  if (!viewport.mapOnly && rect.bottom >= 0 && rect.bottom <= viewport.height) viewport.chromeTop = rect.bottom;
   return rect;
 }
 function measureViewport(){
@@ -95,26 +95,71 @@ svgLabels.forEach(el => {
 // historical label windows (absolute years)
 // Eregion/Hollin remains a geographical name after the realm falls. Forest
 // names, unlike the geography, have distinct historical windows.
-const HIST = {'ARNOR':[-121,861],'ROHAN':[2510,null],'MIRKWOOD':[1050,3019],'GREENWOOD THE GREAT':[null,1049],'ERYN LASGALEN':[3019,null],'ANGMAR':[1300,1975],'EREGION':[-2691,null],'DAGORLAD':[-7,null]};
+const HIST = {'ARNOR':[-121,861],'CALENARDHON':[-121,2509],'ROHAN':[2510,null],'MIRKWOOD':[1050,3019],'GREENWOOD THE GREAT':[null,1049],'ERYN LASGALEN':[3019,null],'ANGMAR':[1300,1975],'EREGION':[-2691,null],'DAGORLAD':[-7,null]};
 svgLabels.forEach(el => { const w = HIST[el.textContent.trim()]; if (w) { if (w[0]!=null) el.dataset.from = w[0]; if (w[1]!=null) el.dataset.to = w[1]; } });
 
 // ---------- markers ----------
+const landmarks = new Map($$('#terrain .landmark').map(el => [el.dataset.pid, el]));
+// Preserve a readable silhouette on the overview and cap it on close approaches.
+function landmarkScale(s){
+  return Math.min(2.4, 1.42 / Math.sqrt(s), 2.25 / s);
+}
 const MK = [];
+// Names that lie on the closed canopy of Mirkwood need their full halo.
+const WOODED = new Set(['woodland-realm','eryn-lasgalen','enchanted-river','emyn-duir','long-marshes','the-plains']);
 (function buildMarkers(){
   const frag = document.createDocumentFragment();
   PLACES.forEach((p, i) => {
     const el = document.createElement('button');
     const area = p._area && (p._svgLabel || p.t === 'road');
-    el.className = `mk k${p.k} g-${TYPE_GROUP[p.t]||'set'}` + (p._area ? ' area' : '') + (area ? ' nolabel' : '');
+    el.className = `mk k${p.k} g-${TYPE_GROUP[p.t]||'set'}` + (p._area ? ' area' : '') + (WOODED.has(p.id) ? ' wooded' : '') + (area ? ' nolabel' : '');
+    const landmark = landmarks.get(p.id);
+    if (landmark) el.classList.add('illustrated');
     el.dataset.i = i; el.setAttribute('aria-label', p.n);
     el.innerHTML = (p._area ? '' : `<span class="ic">${pIcon(p)}</span>`) + `<span class="lb">${esc(p.n)}</span>`;
     if (area) el.style.display = 'none';
     frag.appendChild(el);
-    MK.push({ p, el, w: 0, area, hidden: area });
+    MK.push({ p, el, landmark, w: 0, area, hidden: area });
   });
   mkLayer.appendChild(frag);
   const ring = document.createElement('div'); ring.className = 'ring'; ring.id = 'ring'; ring.innerHTML = '<i></i>'; mkLayer.appendChild(ring);
 })();
+// Keep one keyboard target when the place name yields to other lettering.
+const illustratedMarkers = MK.filter(m => m.landmark);
+function syncLandmarkFocus(){
+  for (const {p,landmark,shown} of illustratedMarkers) {
+    const x = p.x*V.s+V.tx, y = p.y*V.s+V.ty;
+    const available = !(shown && LAYERS.labels) && placeVisibleInTime(p)
+      && x >= 0 && x <= viewport.width && y >= 0 && y <= viewport.height;
+    if (available === landmark.hasAttribute('tabindex')) continue;
+    if (available) {
+      landmark.setAttribute('tabindex', '0');
+      landmark.setAttribute('role', 'button');
+      landmark.setAttribute('aria-label', p.n);
+    } else {
+      landmark.removeAttribute('tabindex');
+      landmark.removeAttribute('role');
+      landmark.removeAttribute('aria-label');
+    }
+  }
+}
+function activateLandmark(e){
+  const el = e.target.closest('.landmark[tabindex]');
+  if (!el) return;
+  e.preventDefault();
+  selectPlace(byId[el.dataset.pid], {fly:true});
+}
+$('#terrain').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') activateLandmark(e);
+});
+$('#terrain').addEventListener('click', e => {
+  if (e.detail === 0) activateLandmark(e);
+});
+// Keyboard and assistive clicks have no matching pointer-up.
+mkLayer.addEventListener('click', e => {
+  const marker = e.target.closest('.mk');
+  if (marker && e.detail === 0) selectPlace(MK[+marker.dataset.i].p, {fly:true});
+});
 // label width estimate (px) per marker, measured once with canvas
 (function measure(){
   const c = document.createElement('canvas').getContext('2d');
@@ -132,171 +177,81 @@ const EV = []; // timeline event pins
 })();
 
 
-// ---------- raster basemap ----------
-// One bounded preview is reused during gestures. At rest the culled SVG always
-// supplies sharp detail. Never decode a new SVG image for each visited map tile:
-// native SVG documents/layout trees cost much more memory than canvas pixels.
-const snapCv = $('#snap'), snapCtx = snapCv.getContext('2d');
+// ---------- tile basemap ----------
+// The terrain is drawn into cached canvas tiles (src/tiles.js) that are only
+// ever moved with CSS transforms. The inline SVG is shown until the first tiles
+// cover the view, and stays in charge if tiles cannot be made at all.
 const coarsePointer = window.matchMedia('(pointer: coarse)');
-const snapshotBudget = () => !isDesktop() || coarsePointer.matches ? 4e6 : 6e6;
-let snapBudget = snapshotBudget();
-let snapReady = false, snapBusy = false, snapDirty = true, snapTimer = null;
-let snapVersion = 0, snapState = '', snapIdle = null, snapJob = null;
-function cancelSnapshotSchedule(){
-  clearTimeout(snapTimer); snapTimer = null;
-  if (snapIdle != null) window.cancelIdleCallback(snapIdle);
-  snapIdle = null;
-}
-function releaseSnapshotJob(){
-  if (!snapJob) return;
-  const {img, url} = snapJob;
-  img.onload = img.onerror = null;
-  img.removeAttribute('src');
-  URL.revokeObjectURL(url);
-  snapJob = null; snapBusy = false;
-}
-function suspendSnapshot(){
-  cancelSnapshotSchedule(); releaseSnapshotJob();
-  snapVersion++; snapReady = false; snapDirty = true;
-  mapEl.classList.remove('sheet-preview');
-  finishRaster();
-  snapCv.width = snapCv.height = 0;
-  if (gesturing) mapEl.classList.add('fallback');
-}
-function invalidateSnapshot(){
-  const state = [
-    mapEl.classList.contains('roads-off'), mapEl.classList.contains('realms-on'),
-    ...$$('#realms .realm, #terrain .deco').map(el => el.getAttribute('class'))
-  ].join('|');
-  if (state === snapState) return;
-  snapState = state; snapVersion++; snapReady = false;
-  mapEl.classList.remove('sheet-preview');
-  releaseSnapshotJob();
-  // Never show a cached realm or creature from a different timeline/layer state.
-  applyBase(true);
-  if (rastering) finishRaster();
-  if (gesturing) mapEl.classList.add('fallback');
-  scheduleSnapshot(150);
-}
-function snapCss(){
-  const src = document.getElementById('mapcss');
-  const txt = src?.sheet ? [...src.sheet.cssRules].map(rule => rule.cssText).join('\n') : '';
-  const names = new Set(['--land','--paper','--sea','--ink']);
-  txt.replace(/var\(\s*(--[\w-]+)/g, (m, n) => { names.add(n); return m; });
-  const cs = getComputedStyle(document.documentElement);
-  let vars = '';
-  names.forEach(n => { const v = cs.getPropertyValue(n); if (v) vars += n + ':' + v.trim() + ';'; });
-  return ':root,svg{' + vars + '}' + txt;
-}
-function buildSnapshot(){
-  if (snapBusy || !baseEl || document.hidden) return;
-  if (gesturing || rastering || mapEl.classList.contains('sheet-preview')) { scheduleSnapshot(250); return; }
-  snapBusy = true; snapDirty = false;
-  const version = snapVersion;
-  const k = Math.min(1.6, Math.sqrt(snapBudget / (MAPW * MAPH)));
-  const w = Math.round(MAPW * k), h = Math.round(MAPH * k);
-  let url = null;
+const baseEl = $('#tbase'), baseArt = $('#base');
+let vector = true; // the inline terrain is still in the document and painted
+// Without the tile module (a blocked or failed request) the atlas still has to
+// start: an inert engine leaves the inline SVG as the map.
+const noTiles = { live: false, failed: true, index(){}, start(){}, view(){}, settle(){}, resize(){}, suspend(){}, resume(){} };
+mapEl.classList.remove('boot'); // every detail is on the sheet before the tiles read it
+const tiles = (() => {
   try {
-    const clone = baseEl.cloneNode(true);
-    clone.removeAttribute('style');
-    clone.setAttribute('viewBox', '0 0 ' + MAPW + ' ' + MAPH);
-    clone.setAttribute('width', w); clone.setAttribute('height', h);
-    clone.querySelectorAll('.bk').forEach(e => e.removeAttribute('style'));
-    const overlay = terrainEl.cloneNode(true);
-    // Keep SVG definitions/clipping and map artwork, but not live labels/routes.
-    overlay.querySelectorAll('.mlabels, #dyn').forEach(e => e.remove());
-    clone.appendChild(overlay);
-    clone.classList.toggle('roads-off', mapEl.classList.contains('roads-off'));
-    clone.classList.toggle('realms-on', mapEl.classList.contains('realms-on'));
-    const st = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-    st.textContent = snapCss() + '\n*{transition:none!important;animation:none!important}';
-    clone.insertBefore(st, clone.firstChild);
-    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
-    url = URL.createObjectURL(blob);
-  } catch (e) { snapBusy = false; console.warn('Terrain cache unavailable; using vector map.', e); return; }
-  const img = new Image();
-  const job = snapJob = {img, url};
-  img.onload = () => {
-    if (snapJob !== job) return;
-    // A decode can finish after another year/layer was selected or a gesture began.
-    if (version !== snapVersion || gesturing || rastering || mapEl.classList.contains('sheet-preview') || document.hidden) {
-      releaseSnapshotJob(); scheduleSnapshot(250); return;
-    }
-    try {
-      snapCv.width = w; snapCv.height = h;
-      snapCtx.drawImage(img, 0, 0, w, h);
-      snapReady = true; drawSnap();
-    } catch (e) { snapReady = false; finishRaster(); }
-    finally { releaseSnapshotJob(); }
-    if (snapDirty) scheduleSnapshot(1500);
-  };
-  img.onerror = () => { if (snapJob === job) releaseSnapshotJob(); };
-  img.src = url;
+    const engine = window.ATLAS_TILES.create({
+      root: $('#tiles'), mapW: MAPW, mapH: MAPH, styles: $('#mapcss'),
+      coarse: !isDesktop() || coarsePointer.matches,
+      // Glyph-heavy layers are stamped with the 2D canvas instead of parsed as SVG.
+      glyphs: '.hills,.mountains,#forest-trees',
+      onLive(){ retireVector(); },
+    });
+    // Measure the artwork while every part of it is still rendered.
+    engine.index(baseEl);
+    return engine;
+  } catch (e) { return noTiles; }
+})();
+function retireVector(){
+  // Detaching ~25,000 rendered shapes is itself a long task: never mid-gesture.
+  if (!vector || gesturing || !tiles.live) return;
+  vector = false;
+  baseArt.remove(); BUCKETS.length = 0;
+  mapEl.classList.add('tiled');
 }
-function scheduleSnapshot(delay){
-  snapDirty = true; cancelSnapshotSchedule();
-  if (document.hidden) return;
-  snapTimer = setTimeout(() => {
-    snapTimer = null;
-    const go = () => { snapIdle = null; buildSnapshot(); };
-    if (window.requestIdleCallback) snapIdle = window.requestIdleCallback(go, { timeout: 2500 });
-    else go();
-  }, delay == null ? 700 : delay);
-}
-function drawSnap(){
-  snapCv.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0) scale(${V.s})`;
-}
+const tileView = () => ({ tx: V.tx, ty: V.ty, s: V.s, width: viewport.width, height: viewport.height });
 
 // ---------- transform ----------
-// Hide the heavy SVG layers while moving, rather than relying on canvas occlusion.
-// Until the persistent cache is ready, retain the original vector fallback.
-let gestureT = null, gesturing = false, rastering = false, swapT = null, fadeT = null, gestureScale = 1;
-function cancelRasterSwap(){
-  if (swapT != null) cancelAnimationFrame(swapT);
-  clearTimeout(fadeT); swapT = null; fadeT = null;
-  mapEl.classList.remove('restoring', 'fading');
-}
-function finishRaster(){
-  cancelRasterSwap();
-  rastering = false; mapEl.classList.remove('rastered');
+// A gesture freezes marker layout and label membership; the map itself is
+// bitmap tiles, so nothing is hidden or swapped while it moves.
+let gestureT = null, gesturing = false, gestureScale = 1;
+let flight = null; // resting view of a running camera animation, so its tiles load ahead
+function restView(s, tx, ty){
+  const keep = { s: V.s, tx: V.tx, ty: V.ty };
+  V.s = s; V.tx = tx; V.ty = ty; clamp();
+  const view = tileView();
+  Object.assign(V, keep);
+  return view;
 }
 function startGesture(){
-  clearTimeout(gestureT); cancelRasterSwap();
+  clearTimeout(gestureT);
   clearTimeout(lodTimer);
+  flight = null;
   if (!gesturing) {
     gestureScale = lastPosS > 0 ? lastPosS : V.s;
     gesturing = true;
-    // Hide the static SVG in the same style update that promotes moving layers.
-    if (snapReady) { drawSnap(); rastering = true; mapEl.classList.add('rastered'); }
     mapEl.classList.add('gesture', 'moving');
-    mapEl.classList.toggle('fallback', !snapReady);
+    // Only the inline SVG needs its fine detail dropped to keep up.
+    if (vector) mapEl.classList.add('fallback');
   }
 }
 function endGesture(delay){
   clearTimeout(gestureT);
   gestureT = setTimeout(() => {
-    gesturing = false;
+    gesturing = false; flight = null;
     mapEl.classList.remove('gesture', 'moving', 'fallback');
     saveView();
     mkLayer.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0)`;
-    applyBase(true);
+    retireVector();
+    if (vector) applyBase(true); else applyZoom();
+    tiles.settle();
     lastLodS = V.s; svgLabelLOD();
     lastLodRun = performance.now(); lodPass(); updateScale();
-    if (rastering) {
-      mapEl.classList.add('restoring');
-      swapT = requestAnimationFrame(() => { swapT = requestAnimationFrame(() => {
-        swapT = null;
-        if (gesturing) return;
-        if (reduceMotion) return finishRaster();
-        mapEl.classList.add('fading');
-        fadeT = setTimeout(finishRaster, 80);
-      }); });
-    }
   }, Math.max(0, delay ?? 40));
 }
 
-let lodTimer = null, lastLodS = 0, lastLodRun = 0, zoomClass = '', zoomVlo = false;
-const terrainEl = $('#terrain'), baseEl = $('#tbase'), worldBase = $('#worldBase'), worldLab = $('#worldLab');
+let lodTimer = null, lastLodS = 0, lastLodRun = 0, zoomClass = '', zoomVlo = false, routeS = 1;
+const worldBase = $('#worldBase'), worldLab = $('#worldLab');
 // Spatial buckets: off-screen groups are display:none'd so paint cost tracks the
 // viewport, not the size of the map.
 const BK = 300;
@@ -310,6 +265,7 @@ function placeMarkers(force){
   const s = V.s;
   if (!force && s === lastPosS) return;
   lastPosS = s;
+  if (force) syncLandmarkFocus();
   { const hp = hovRef.get(); if (hp) hovRef.el.style.transform = `translate3d(${(hp.x * s).toFixed(1)}px,${(hp.y * s).toFixed(1)}px,0)`; }
   if (hovRef.wp) wpEl.style.transform = `translate3d(${(hovRef.wp.x * s).toFixed(1)}px,${(hovRef.wp.y * s).toFixed(1)}px,0)`;
   for (const m of shownMk) m.el.style.transform = `translate3d(${(m.p.x * s).toFixed(1)}px,${(m.p.y * s).toFixed(1)}px,0)` + (m.flip ? ' translateX(-100%)' : '');
@@ -332,35 +288,38 @@ function cull(){
     if (v !== b.vis) { b.vis = v; b.el.style.display = v ? '' : 'none'; }
   }
 }
+function applyZoom(){
+  const s = V.s;
+  const zc = s < 0.75 ? 'z-lo' : (s > 2.2 ? 'z-hi' : 'z-mid');
+  if (zc !== zoomClass) { mapEl.classList.remove('z-lo','z-mid','z-hi'); mapEl.classList.add(zc); zoomClass = zc; }
+  const vlo = s < 0.32;
+  if (vlo !== zoomVlo) { mapEl.classList.toggle('z-vlo', vlo); zoomVlo = vlo; }
+}
+// Inline-SVG fallback only: transform, cull and restyle the vector terrain.
 let baseT = '';
 function applyBase(force){
   const s = V.s;
   const t = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
   if (t === baseT && !force) return;
   baseT = t;
-  worldBase.style.transform = t; worldLab.style.transform = t;
-  const zc = s < 0.75 ? 'z-lo' : (s > 2.2 ? 'z-hi' : 'z-mid');
-  if (zc !== zoomClass) { mapEl.classList.remove('z-lo','z-mid','z-hi'); mapEl.classList.add(zc); zoomClass = zc; }
-  const vlo = s < 0.32;
-  if (vlo !== zoomVlo) { mapEl.classList.toggle('z-vlo', vlo); zoomVlo = vlo; }
+  worldBase.style.transform = t;
+  applyZoom();
   cull();
   baseEl.style.setProperty('--zs', (1 / Math.min(4, Math.max(1, s / 2.2))).toFixed(2));
 }
 function apply(){
   const s = V.s;
-  world.style.transform = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
+  const t = `translate(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px) scale(${s})`;
+  world.style.transform = t; worldLab.style.transform = t;
+  // Steps keep a route near its width while the scale runs; svgLabelLOD settles it.
+  if (Math.abs(Math.log(s / routeS)) > 0.4) setRouteScale(s);
   // Freeze marker membership and layout; one parent transform follows a pinch.
   mkLayer.style.transform = `translate3d(${V.tx.toFixed(2)}px,${V.ty.toFixed(2)}px,0)` +
     (gesturing ? ` scale(${s / gestureScale})` : '');
   if (!gesturing) placeMarkers();
-  const raster = gesturing && snapReady;
-  if (raster) {
-    drawSnap();
-    if (!rastering) { rastering = true; mapEl.classList.add('rastered'); }
-  } else {
-    applyBase();
-    if (snapReady) drawSnap();
-  }
+  tiles.view(tileView(), flight);
+  // Restyling for a zoom class waits for the gesture to end, like the labels.
+  if (vector) applyBase(); else if (!gesturing) applyZoom();
   // Changing SVG label membership would invalidate the composited overlay mid-zoom.
   if (!gesturing && Math.abs(s - lastLodS) / (lastLodS || 1) > 0.12) { lastLodS = s; svgLabelLOD(); }
   if (!gesturing) { clearTimeout(lodTimer); lodTimer = setTimeout(() => { lastLodRun = performance.now(); lodPass(); }, 70); }
@@ -368,7 +327,7 @@ function apply(){
 }
 function clamp(){
   const vw = viewport.width, vh = viewport.height;
-  const left = isDesktop() ? 432 : 0, aw = vw - left; // desktop: the panel covers the left strip
+  const left = isDesktop() && !viewport.folded && !viewport.mapOnly ? 432 : 0, aw = vw - left; // desktop: the panel covers the left strip
   V.min = Math.min(aw / MAPW, vh / MAPH) * 0.9;
   V.s = Math.min(V.max, Math.max(V.min, V.s));
   const mw = MAPW * V.s, mh = MAPH * V.s;
@@ -393,6 +352,7 @@ function zoomAnim(f, ax, ay, dur){ // eased version of zoomAt for taps and butto
   const s0 = V.s, s1 = Math.min(V.max, Math.max(V.min, s0 * f));
   const mx = (ax - V.tx) / s0, my = (ay - V.ty) / s0, t0 = performance.now(), D = dur || 280;
   startGesture();
+  flight = restView(s1, ax - mx * s1, ay - my * s1);
   function step(now){
     const t = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - t, 3);
     const s = Math.exp(Math.log(s0) + (Math.log(s1) - Math.log(s0)) * e);
@@ -403,8 +363,9 @@ function zoomAnim(f, ax, ay, dur){ // eased version of zoomAt for taps and butto
 }
 function visibleBounds(){
   const {width,height,chromeTop=100}=viewport;
-  const left=isDesktop()?432:16, right=Math.max(left+48,width-76);
-  const top=isDesktop()?24:chromeTop+16;
+  if (viewport.mapOnly) return {left:16,right:width-16,top:16,bottom:height-16};
+  const left=isDesktop() && !viewport.folded ? 432 : 16, right=Math.max(left+48,width-76);
+  const top=isDesktop() && !viewport.folded ? 24 : chromeTop+16;
   const sheetTop=sheetState==='peek'?height-150:sheetState==='half'?height*.5:Math.max(56,height*.08);
   const bottom=Math.max(top+48,isDesktop()?height-40:sheetTop-16);
   return {left,right,top,bottom};
@@ -424,6 +385,7 @@ function flyTo(mx, my, ts, dur){ // map coords -> centre, target scale
   const D = reduceMotion ? 0 : (dur || Math.min(1300, 450 + dist * 0.25));
   const t0 = performance.now();
   startGesture();
+  flight = restView(s1, tx1, ty1);
   const ls0 = Math.log(s0), ls1 = Math.log(s1);
   // zoom-out bump for long hops
   const bump = dist > 500 ? Math.min(0.9, dist / 3000) : 0;
@@ -441,21 +403,16 @@ function flyTo(mx, my, ts, dur){ // map coords -> centre, target scale
 }
 function homeView(){
   const vw = viewport.width, vh = viewport.height;
-  const left = isDesktop() ? 432 : 0, bottom = isDesktop() ? 0 : 150, top = 110;
-  const aw = vw - left, ah = vh - top - bottom;
-  const bx0 = 480, by0 = 520, bx1 = 2000, by1 = 1980; // interesting extents
-  const minS = Math.min(vw / MAPW, vh / MAPH) * 0.9;
-  let s = Math.max(minS, Math.min((aw - 24) / (bx1 - bx0), (ah - 24) / (by1 - by0)));
-  // desktop: the sheet should fill the area beside the panel — no desk showing at the edges
-  if (isDesktop()) s = Math.max(s, (aw + 90) / (MAPW - 80), (vh + 60) / (MAPH - 80));
-  const cx = isDesktop() ? 1240 : 1180, cy = 1250;
-  let tx = left + aw / 2 - cx * s, ty = top + ah / 2 - cy * s;
+  const left = isDesktop() && !viewport.folded && !viewport.mapOnly ? 432 : 0;
+  const width = vw - left;
+  // Fit the engraved title and compass alongside the main journey corridor.
   if (isDesktop()) {
-    const m = 100 * s + 24; // keep the sheet margin/neatline tucked out of sight
-    tx = Math.min(left - m, Math.max(vw + m - MAPW * s, tx));
-    ty = Math.min(-m, Math.max(vh + m - MAPH * s, ty));
+    const s = Math.min(width / 2440, vh / 1590);
+    return {s, tx:left + width/2 - 1290*s, ty:vh/2 - 1143*s};
   }
-  return { s, tx, ty };
+  const minimum = Math.min(vw/MAPW, vh/MAPH) * 0.9;
+  const s = Math.max(minimum, Math.min((vw - 30) / 1520, (vh - 200) / 1460));
+  return {s, tx:vw/2 - 1210*s, ty:vh/2 - 1220*s};
 }
 
 // ---------- LOD & collision ----------
@@ -464,6 +421,7 @@ let selected = null, activeCat = null, tlYear = 3019, tlOn = false;
 function placeVisibleInTime(p){ if (!tlOn) return true; if (p.f != null && p.f > tlYear) return false; if (p.to != null && p.to < tlYear) return false; return true; }
 function markerPriority(m, quick){
   if (selected?.id === m.p.id) return -1000;
+  if (m.p.id === 'hobbiton' && m.k === 1) return -200;
   const weights = {city:0, fortress:1, town:1, hall:1, village:2, mountain:2, forest:3, realm:3, region:4};
   return m.k * 10 + (m.p._area ? 5 : 0) + (weights[m.p.t] ?? 3) - (m.was ? (quick ? 100 : 2.5) : 0);
 }
@@ -474,10 +432,17 @@ function lodPass(quick){
   if (gesturing) return;
   updateDetails();
   const s = V.s, vw = viewport.width, vh = viewport.height;
-  const cand = [];
+  const cand = [], artwork = [];
   for (const m of MK) {
     const p = m.p;
     if (m.hidden) continue;
+    // A landmark remains on the sheet even when its place name is hidden.
+    if (m.landmark && placeVisibleInTime(p)) {
+      const unit = landmarkScale(s) * s;
+      const x = p.x*s + V.tx, y = p.y*s + V.ty;
+      const w = +m.landmark.dataset.halfWidth * unit;
+      artwork.push({art:m, x0:x-w, x1:x+w, y0:y-m.landmark.dataset.height*unit, y1:y+2});
+    }
     const hist = !tlOn && p.to != null && p.to < 3000;
     const k = hist ? Math.max(p.k, 3) : ((p._area && p.k === 1) ? 2 : p.k);
     m.k = k;
@@ -498,7 +463,7 @@ function lodPass(quick){
     const cx0 = Math.floor(b.x0 / cell), cx1 = Math.floor(b.x1 / cell), cy0 = Math.floor(b.y0 / cell), cy1 = Math.floor(b.y1 / cell);
     for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
       const arr = g.get(cx + ',' + cy); if (!arr) continue;
-      for (const o of arr) if (!o.L?.hidden && b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) return o;
+      for (const o of arr) if ((!o.art || o.art !== b.owner) && !o.L?.hidden && b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) return o;
     }
     return null;
   }
@@ -506,6 +471,7 @@ function lodPass(quick){
     const cx0 = Math.floor(b.x0 / cell), cx1 = Math.floor(b.x1 / cell), cy0 = Math.floor(b.y0 / cell), cy1 = Math.floor(b.y1 / cell);
     for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) { const k = cx + ',' + cy; if (!g.has(k)) g.set(k, []); g.get(k).push(b); }
   }
+  for (const box of artwork) putIn(grid, box);
   // 1. lettering drawn on the sheet: big names are fixed obstacles; small ones are placed
   //    largest-first and hidden when they would sit on a bigger name.
   const minors = [];
@@ -516,6 +482,7 @@ function lodPass(quick){
       const bx = L.boxes.map(b => ({ x0: b[0] * s + V.tx, y0: b[1] * s + V.ty, x1: b[2] * s + V.tx, y1: b[3] * s + V.ty, L, big }));
       if (!bx.some(b => b.x1 > 0 && b.x0 < vw && b.y1 > 0 && b.y0 < vh)) { L.vis = false; continue; }
       L.vis = true; L.sb = bx; L.hidden = false;
+      if (bx.some(b => hits(grid,b))) { L.hidden = true; continue; }
       if (L.major) bx.forEach(b => putIn(ogrid, b)); else minors.push(L);
     }
     minors.sort((a, b) => b.size - a.size);
@@ -533,17 +500,23 @@ function lodPass(quick){
   //    prefer the side that avoids it; minor places yield to lettering entirely.
   for (const c of cand) {
     const m = c.m, area = m.p._area, k = m.k;
-    const b = area ? { x0: c.x - m.w / 2 - 3, x1: c.x + m.w / 2 + 3, y0: c.y - 12, y1: c.y + 12 } : { x0: c.x - 12, x1: c.x + m.w + 3, y0: c.y - 13, y1: c.y + 13 };
+    const y = c.y + (m.landmark && placeVisibleInTime(m.p) ? 8 : 0);
+    const b = area ? { x0: c.x - m.w / 2 - 3, x1: c.x + m.w / 2 + 3, y0: c.y - 12, y1: c.y + 12 } : { x0: c.x - 12, x1: c.x + m.w + 3, y0: y - 11, y1: y + 11 };
+    b.owner = m;
     const isSel = selected && selected.id === m.p.id;
-    let flip = !isSel && !!(m.was && m.flip);
+    let flip = !isSel && (m.was ? m.flip : ['hobbiton','mount-doom','dol-amroth','minas-tirith'].includes(m.p.id));
     if (!isSel && !area) {
-      const bL = { x0: c.x - m.w - 3, x1: c.x + 12, y0: c.y - 13, y1: c.y + 13 };
+      const bL = { owner:m, x0: c.x - m.w - 3, x1: c.x + 12, y0: y - 11, y1: y + 11 };
       const first = flip ? bL : b, second = flip ? b : bL;
-      const free = x => !hits(grid, x) && !hits(ogrid, x);
+      const right = !viewport.mapOnly && vw < 700 && c.y >= 108 && c.y < 465 ? vw - 56 : vw - 4;
+      const fits = x => x.x0 >= 4 && x.x1 <= right;
+      if (vw < 700 && !fits(first) && !fits(second)) { m.el.classList.add('off'); continue; }
+      const free = x => fits(x) && !hits(grid, x) && !hits(ogrid, x);
       if (free(first)) Object.assign(b, first);
       else if (free(second)) { flip = !flip; Object.assign(b, second); }
-      else if (!blocked(first, k)) Object.assign(b, first);
-      else if (!blocked(second, k)) { flip = !flip; Object.assign(b, second); }
+      else if (fits(second) && !fits(first) && !blocked(second, k)) { flip = !flip; Object.assign(b, second); }
+      else if ((vw >= 700 || fits(first)) && !blocked(first, k)) Object.assign(b, first);
+      else if ((vw >= 700 || fits(second)) && !blocked(second, k)) { flip = !flip; Object.assign(b, second); }
       else { m.el.classList.add('off'); continue; }
     } else if (!isSel && blocked(b, k)) { m.el.classList.add('off'); continue; }
     m.el.classList.toggle('flip', flip);
@@ -606,8 +579,13 @@ function measureLabels(){
   if (wasOff) mapEl.classList.add('tlabels-off');
   LBL_MEASURED = true;
 }
+// Routes keep their width on screen: one screen pixel, in map units.
+function setRouteScale(s){ routeS = s; dyn.style.setProperty('--route-px', (1 / s).toFixed(4)); }
 function svgLabelLOD(){
   if (gesturing) return;
+  setRouteScale(V.s);
+  const scale = landmarkScale(V.s).toFixed(3);
+  for (const el of landmarks.values()) el.firstElementChild.setAttribute('transform', 'scale(' + scale + ')');
   const s = V.s, y = tlOn ? tlYear : 3019;
   for (let i = 0; i < LBL.length; i++) {
     const L = LBL[i];
@@ -652,7 +630,7 @@ function updateScale(){
     if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, tx: V.tx, ty: V.ty, s: V.s }; moved = false; lastMove = { x: e.clientX, y: e.clientY, t: performance.now() }; vel = [0,0]; }
     else if (pts.size === 2) { const [a, b] = [...pts.values()]; start = { d: Math.hypot(a.x-b.x, a.y-b.y), mx: (a.x+b.x)/2, my: (a.y+b.y)/2, tx: V.tx, ty: V.ty, s: V.s }; moved = true; }
     mapEl.classList.add('dragging');
-    if (gesturing || rastering) startGesture();
+    if (gesturing) startGesture();
   });
   mapEl.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
@@ -686,7 +664,7 @@ function updateScale(){
       mapEl.classList.remove('dragging'); if (gesturing) endGesture();
       if (!moved && !cancelled) {
         const tgt = downTarget || e.target;
-        const t = tgt.closest('.mk'); const ev = tgt.closest('.ev'); const ml = tgt.closest('.ml'); const cp = tgt.closest('.chapter-pin');
+        const t = tgt.closest('.mk'); const ev = tgt.closest('.ev'); const ml = tgt.closest('.ml,.landmark'); const cp = tgt.closest('.chapter-pin');
         const discovery = tgt.closest('[data-discovery]');
         const now = performance.now();
         if (cp) { focusChapterLocation(+cp.dataset.location); }
@@ -732,6 +710,10 @@ function updateScale(){
   document.addEventListener('keydown', e => {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (viewport.mapOnly && ['Escape','/','s','S'].includes(e.key)) {
+      setMapOnly(false);
+      if (e.key === 'Escape') return;
+    }
     const step = e.shiftKey ? 320 : 90;
     const pan = (dx, dy) => { const [cx, cy] = visibleCenter(); flyTo((cx + dx - V.tx) / V.s, (cy + dy - V.ty) / V.s, V.s, 160); };
     switch (e.key) {
@@ -741,13 +723,14 @@ function updateScale(){
       case 'ArrowDown': pan(0, step); break;
       case '+': case '=': $('#zin').click(); break;
       case '-': case '_': $('#zout').click(); break;
+      case 'f': case 'F': setMapOnly(!viewport.mapOnly); break;
       case 'h': case 'H': case '0': $('#home').click(); break;
       case '/': case 's': case 'S': $('#q').focus(); $('#q').select(); break;
       case 'r': case 'R': $('#wander').click(); break;
       case 'l': case 'L': $('#layersbtn').click(); break;
       case 'c': case 'C': $('#chapbtn').click(); break;
       case 't': case 'T': $('#tlbtn').click(); break;
-      case 'Escape': { const back = $('.mode.on [data-back]'); if (back) back.click(); else if (!$('#m-explore').classList.contains('on')) mode('explore'); break; }
+      case 'Escape': { const back = $('.mode.on [data-back]'); if (back) back.click(); else if (!$('#m-explore').classList.contains('on')) mode('explore'); else if (isDesktop()) setFolded(true); break; }
       default: return;
     }
     e.preventDefault();
@@ -760,16 +743,57 @@ function updateScale(){
 })();
 $('#zin').onclick = () => { const [cx, cy] = visibleCenter(); zoomAnim(1.6, cx, cy); };
 $('#zout').onclick = () => { const [cx, cy] = visibleCenter(); zoomAnim(1/1.6, cx, cy); };
-$('#home').onclick = () => { const h = homeView(); flyTo((viewport.width/2 - h.tx)/h.s, (viewport.height/2 - h.ty)/h.s, h.s, 900); setTimeout(() => { Object.assign(V, h); clamp(); apply(); }, reduceMotion ? 0 : 950); };
+const atlas = $('#app'), panelToggle = $('#panel-toggle'), mapOnly = $('#map-only');
+function setFolded(folded){
+  if (folded === viewport.folded) return;
+  viewport.folded = folded;
+  atlas.classList.toggle('folded', folded);
+  panelToggle.setAttribute('aria-expanded', String(!folded));
+  panelToggle.textContent = folded ? 'Explore Atlas' : 'Hide panel';
+  if (folded && isDesktop()) panelToggle.focus({preventScroll:true});
+  clamp(); apply();
+}
+function setMapOnly(on){
+  if (viewport.mapOnly === on) return;
+  viewport.mapOnly = on;
+  atlas.classList.toggle('map-only', on);
+  mapOnly.setAttribute('aria-pressed', String(on));
+  mapOnly.title = on ? 'Show controls (Esc)' : 'Show map only (F)';
+  mapOnly.setAttribute('aria-label', mapOnly.title);
+  if (on) {
+    mapOnly.focus({preventScroll:true});
+    // Browsers without element fullscreen still get the distraction-free view.
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      atlas.requestFullscreen().catch(() => {});
+    }
+  } else if (document.fullscreenElement === atlas) {
+    document.exitFullscreen().catch(() => {});
+  }
+  clamp(); apply();
+  if (!on && activeChapter) fitChapter(activeChapter);
+  else if (!on && selected) flyTo(selected.x, selected.y, V.s);
+}
+panelToggle.onclick = () => {
+  setFolded(!viewport.folded);
+  if (activeChapter) fitChapter(activeChapter);
+  else if (selected) flyTo(selected.x, selected.y, V.s);
+};
+mapOnly.onclick = () => setMapOnly(!viewport.mapOnly);
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement !== atlas) setMapOnly(false);
+  else if (!viewport.mapOnly) document.exitFullscreen().catch(() => {});
+});
+$('#home').onclick = () => {
+  const h = homeView(), [cx,cy] = visibleCenter();
+  flyTo((cx-h.tx)/h.s, (cy-h.ty)/h.s, h.s, 900);
+};
 window.addEventListener('resize', () => {
   // WebKit also emits resize at navigation without changing the viewport.
   // Do not interrupt a place flight and adopt its intermediate zoom in that case.
   if (viewport.width === window.innerWidth && viewport.height === window.innerHeight) { measureToolbar(); return; }
   const [cx,cy]=visibleCenter(), anchor={x:(cx-V.tx)/V.s,y:(cy-V.ty)/V.s};
-  if (!gesturing) finishRaster();
   measureViewport();
-  const budget = snapshotBudget();
-  if (budget !== snapBudget) { snapBudget = budget; scheduleSnapshot(); }
+  tiles.resize();
   clamp(); apply();
   requestAnimationFrame(()=>{
     if(activeChapter) fitChapter(activeChapter);
@@ -797,16 +821,12 @@ function setSheet(st, preserveScroll = false){
   cancelSheetDrag = () => {
     if (frame != null) cancelAnimationFrame(frame);
     frame = null; pointerId = null; sheet.classList.remove('drag');
-    mapEl.classList.remove('sheet-preview');
   };
   function down(e){
     if (isDesktop() || pointerId != null) return;
     y0 = top = sheet.getBoundingClientRect().top;
     pointerId = e.pointerId; sy = lastY = e.clientY; lastT = performance.now(); vy = 0;
     sheet.classList.add('drag');
-    // Reuse the bounded movement cache: a visible SVG makes Chrome rebuild its
-    // large paint-property tree even when only the sheet above it moves.
-    if (snapReady && !gesturing && !rastering) { drawSnap(); mapEl.classList.add('sheet-preview'); }
     (e.currentTarget || grab).setPointerCapture(e.pointerId);
   }
   function move(e){
@@ -828,10 +848,14 @@ function setSheet(st, preserveScroll = false){
   body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up); body.addEventListener('lostpointercapture', up);
 })();
 function mode(id){
+  if (id !== 'explore') {
+    setMapOnly(false);
+    setFolded(false);
+  }
   if (id !== 'chapter' && activeChapter) { clearChapterPins(); syncURL({chapter:null}); }
   $$('.mode').forEach(m => m.classList.toggle('on', m.id === 'm-' + id)); body.scrollTop = 0;
   if (id === 'explore' || id === 'discovery') syncURL({place:null,journey:null,event:null,chapter:null});
-  if (id === 'explore' && !restoringURL) focusPanel('explore');
+  if (id === 'explore' && !restoringURL && (!isDesktop() || !viewport.folded)) focusPanel('explore');
 }
 
 // ---------- little discoveries ----------
@@ -842,7 +866,7 @@ function updateDetails(){
   if (gesturing) return;
   const enabled = LAYERS.details !== false;
   if (detailLayer) {
-    detailLayer.update({ ...V, ...viewport, left: isDesktop() ? 432 : 0 }, tlOn ? tlYear : null, enabled);
+    detailLayer.update({ ...V, ...viewport, left: isDesktop() && !viewport.folded && !viewport.mapOnly ? 432 : 0 }, tlOn ? tlYear : null, enabled);
     return;
   }
   if (V.s < 3.2 || !enabled) { detailFailed = false; return; }
@@ -852,14 +876,14 @@ function updateDetails(){
 function loadDetails(){
   if (detailLoading || detailLayer || detailFailed) return;
   detailLoading = true;
-  import('./details.mjs').then(module => {
+  import('./details.mjs?v=atlas-8').then(module => {
     detailLayer = module.createDetailLayer($('#details'), openDiscovery);
     detailLoading = false; updateDetails(); // Recheck current zoom, year and motion after loading.
   }).catch(() => { detailLoading = false; detailFailed = true; });
 }
 function warmDetails(){
   if (detailLayer || detailLoading || document.hidden || LAYERS.details === false) return;
-  if (gesturing || rastering) { setTimeout(warmDetails, 1500); return; }
+  if (gesturing) { setTimeout(warmDetails, 1500); return; }
   if (navigator.connection?.saveData) return;
   if (window.requestIdleCallback) requestIdleCallback(() => {
     if (!gesturing && !document.hidden) loadDetails(); else setTimeout(warmDetails, 1500);
@@ -1088,12 +1112,18 @@ q.addEventListener('input', () => { qclear.classList.toggle('on', !!q.value); cl
   if (!q.value.trim()) { if (activeCat) setCat(activeCat); else mode('explore'); return; }
   const r = search(q.value); listResults(r, 'Results', `${r.length} for “${q.value.trim()}”`); mode('search'); if (sheetState === 'peek') setSheet('half');
 }, 80); });
-q.addEventListener('focus', () => { if (dirPick) return; if (q.value.trim()) { mode('search'); } if (sheetState === 'peek') setSheet('half'); });
+q.addEventListener('focus', () => { setFolded(false); if (dirPick) return; if (q.value.trim()) { mode('search'); } if (sheetState === 'peek') setSheet('half'); });
 q.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = search(q.value); if (r[0]) { q.blur(); selectPlace(r[0], { fly: true }); } } if (e.key === 'Escape') { q.value=''; qclear.classList.remove('on'); mode('explore'); q.blur(); } });
 qclear.onclick = () => { q.value = ''; qclear.classList.remove('on'); if (dirPick) { dirPick = null; renderDirections(); mode('dir'); } else mode('explore'); q.focus(); };
 
 // ---------- place selection ----------
 let ringEl = $('#ring');
+// A place that is named by lettering has no name below that lettering's range: fly on to where it starts.
+function letteringZoom(labels, s){
+  if (labels.some(L => L.zmin <= s && s <= L.zmax)) return s;
+  const starts = labels.map(L => L.zmin).filter(z => z > s);
+  return starts.length ? Math.min(...starts) * 1.01 : s;
+}
 function selectPlace(p, opt={}){
   if (!p) return;
   if(activeChapter && reading.guard){toast('Leave reading mode to open the full place story.');return;}
@@ -1107,7 +1137,7 @@ function selectPlace(p, opt={}){
   syncURL({place:p.id,journey:null,event:null});
   focusPanel('place');
   if (sheetState === 'peek') setSheet('half');
-  if (opt.fly) { const target = opt.scale || Math.max(V.s, p._area ? (p.t === 'region' || p.t === 'realm' || p.t === 'range' || p.t === 'river' ? 0.45 : 1.2) : (p.k === 1 ? 0.9 : p.k === 2 ? 1.6 : p.k === 3 ? 2.6 : 4)); flyTo(p.x, p.y, target); }
+  if (opt.fly) { const target = opt.scale || letteringZoom(LBL.filter(L => L.el.dataset.pid === p.id && !L.el.classList.contains('ml-hist')), Math.max(V.s, p._area ? (p.t === 'region' || p.t === 'realm' || p.t === 'range' || p.t === 'river' ? 0.45 : 1.2) : (p.k === 1 ? 0.9 : p.k === 2 ? 1.6 : p.k === 3 ? 2.6 : 4))); flyTo(p.x, p.y, target); }
   lodPass();
 }
 function nearby(p, n=6){ return PLACES.filter(o => o !== p && !o._area && o.k <= 3).map(o => [Math.hypot(o.x-p.x, o.y-p.y), o]).sort((a,b) => a[0]-b[0]).slice(0, n); }
@@ -1150,6 +1180,16 @@ function renderPlace(p){
     <div class="list">${nb.map(([d, o]) => rowHTML(o, distanceEligible(p) && distanceEligible(o) ? `<span class="dist">${estimateLabel(d)} mi on map</span>` : '')).join('')}</div>
     ${src ? `<p class="src" style="margin-top:12px">Source: <a href="${esc(src)}" target="_blank" rel="noopener">${esc(decodeURIComponent(src.replace(TG,'')).replace(/_/g,' '))} — Tolkien Gateway</a></p>` : ''}`;
 }
+// Only previously viewed paintings are cached. Preserve the credit and link
+// if a visitor opens another place offline.
+$('#m-place').addEventListener('error', event => {
+  const img = event.target;
+  if (!img.matches('.artwork-expand img')) return;
+  const link = img.parentElement;
+  link.classList.add('unavailable');
+  link.removeAttribute('aria-label');
+  link.textContent = 'Artwork unavailable · Try opening the full image ↗';
+}, true);
 $('#m-place').addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) return selectPlace(byId[go.dataset.go], { fly: true });
   if (e.target.closest('[data-back]')) { clearSelection(); mode(activeCat || q.value ? 'search' : 'explore'); return; }
@@ -1165,13 +1205,12 @@ LAYERS.details ??= true;
 function applyLayers(){
   mapEl.classList.toggle('tlabels-off', !LAYERS.terrain); mapEl.classList.toggle('roads-off', !LAYERS.roads); mapEl.classList.toggle('realms-on', LAYERS.realms);
   mkLayer.style.visibility = LAYERS.labels ? '' : 'hidden';
-  drawJourneys(); updateRealms(); store.set('layers', LAYERS);
+  drawJourneys(); updateRealms(); syncLandmarkFocus(); store.set('layers', LAYERS);
   updateDetails();
 }
 function updateRealms(){ const y = tlOn ? tlYear : 3019; $$('#realms .realm').forEach(r => { const f = r.dataset.from != null ? +r.dataset.from : null, t = r.dataset.to != null ? +r.dataset.to : null; r.classList.toggle('on', (f == null || f <= y) && (t == null || t >= y)); });
   // dated decorations (Smaug, the Eye, the Watcher…) follow the timeline; with it off they are shown as legend
   $$('#terrain .deco[data-from],#terrain .deco[data-to]').forEach(g => { const f = g.dataset.from != null ? +g.dataset.from : null, t = g.dataset.to != null ? +g.dataset.to : null; g.classList.toggle('hid', tlOn && !((f == null || f <= y) && (t == null || t >= y))); });
-  invalidateSnapshot();
 }
 function renderLayers(){
   const el = $('#m-layers');
@@ -1181,7 +1220,7 @@ function renderLayers(){
       <div class="lrow"><span class="tx"><b id="layer-label-labels">Place names</b><small>Cities, halls, hills — appear as you zoom</small></span>${sw('labels', LAYERS.labels)}</div>
       <div class="lrow"><span class="tx"><b id="layer-label-terrain">Lands, ranges &amp; rivers</b><small>The lettering drawn on the map itself</small></span>${sw('terrain', LAYERS.terrain)}</div>
       <div class="lrow"><span class="tx"><b id="layer-label-roads">Roads</b><small>East Road, Greenway, Harad Road…</small></span>${sw('roads', LAYERS.roads)}</div>
-      <div class="lrow"><span class="tx"><b id="layer-label-realms">Realms</b><small>Tinted territories — change with the timeline</small></span>${sw('realms', LAYERS.realms)}</div>
+      <div class="lrow"><span class="tx"><b id="layer-label-realms">Realms</b><small>Tint territories while the timeline is active</small></span>${sw('realms', LAYERS.realms)}</div>
       <div class="lrow"><span class="tx"><b>Little discoveries</b><small>Tiny illustrated stories, revealed up close</small></span><button class="sw ${LAYERS.details?'on':''}" data-sw="details" role="switch" aria-label="Little discoveries" aria-checked="${LAYERS.details}"></button></div>
     </div>
     <div class="orn"><span>Journeys</span></div>
@@ -1205,7 +1244,7 @@ function drawJourneys(){
   JOURNEYS.forEach(j => {
     if (!LAYERS.journeys[j.id]) return;
     const d = routePath(j.legs);
-    html += `<path class="jr-glow" d="${d}"/><path class="jr" d="${d}" style="stroke:${j.color}"/>` + j.legs.map(l => `<circle class="jr-pt" cx="${l.x}" cy="${l.y}" r="2.2" style="stroke:${j.color}"/>`).join('');
+    html += `<path class="jr-glow" d="${d}"/><path class="jr" d="${d}" style="stroke:${j.color}"/>` + j.legs.map(l => `<circle class="jr-pt" cx="${l.x}" cy="${l.y}" r="4" style="stroke:${j.color}"/>`).join('');
   });
   $('#jlayer') && $('#jlayer').remove();
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'jlayer'; g.innerHTML = html; dyn.prepend(g);
@@ -1267,7 +1306,7 @@ function drawDir(){
   $('#dlayer') && $('#dlayer').remove();
   if (!dirA || !dirB) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'dlayer';
-  g.innerHTML = `<line class="dirline" x1="${dirA.x}" y1="${dirA.y}" x2="${dirB.x}" y2="${dirB.y}"/><circle class="dirend" cx="${dirA.x}" cy="${dirA.y}" r="3"/><rect class="dirend" x="${dirB.x-3}" y="${dirB.y-3}" width="6" height="6"/>`;
+  g.innerHTML = `<line class="dirline" x1="${dirA.x}" y1="${dirA.y}" x2="${dirB.x}" y2="${dirB.y}"/><circle class="dirend" cx="${dirA.x}" cy="${dirA.y}" r="5"/><rect class="dirend" x="${dirB.x-5}" y="${dirB.y-5}" width="10" height="10"/>`;
   dyn.appendChild(g);
   // fit both
   const cx = (dirA.x + dirB.x) / 2, cy = (dirA.y + dirB.y) / 2; const span = Math.max(Math.abs(dirA.x - dirB.x), Math.abs(dirA.y - dirB.y)) + 200;
@@ -1409,7 +1448,6 @@ function showEvent(ev){
 // ---------- toast ----------
 let toastT; function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700); }
 
-window.__fly = flyTo;
 // ---------- desktop niceties ----------
 (function desktop(){
   // hovering a place in the panel marks it on the map
@@ -1451,23 +1489,26 @@ function restoreURL(){
   if (state.error) { toast(state.error); $('#search-status').textContent = state.error; }
 }
 window.addEventListener('popstate',restoreURL);
-function saveView(){ store.set('view', { s: V.s, tx: V.tx, ty: V.ty }); }
+function saveView(){ store.set('view', { s: V.s, tx: V.tx, ty: V.ty, width:viewport.width, height:viewport.height }); }
 // ---------- init ----------
 renderExplore(); renderLayers(); applyLayers();
 (function init(){
   const saved = store.get('view');
   const h = homeView();
-  if (saved && saved.s) { Object.assign(V, saved); } else Object.assign(V, h);
-  clamp(); apply(); svgLabelLOD(); lodPass(); setSheet('peek'); scheduleSnapshot(400);
+  if (saved?.s && saved.width === viewport.width && saved.height === viewport.height) { Object.assign(V, saved); } else Object.assign(V, h);
+  clamp(); apply(); svgLabelLOD(); lodPass(); setSheet('peek');
+  // Let the inline map paint first; tiles take over a moment later.
+  const startTiles = () => { if (!document.hidden) tiles.start(); };
+  if (window.requestIdleCallback) requestIdleCallback(startTiles, { timeout: 600 }); else setTimeout(startTiles, 200);
   setTimeout(warmDetails, 1800);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { saveView(); suspendSnapshot(); }
-    else { if (!snapReady) scheduleSnapshot(700); warmDetails(); }
+    if (document.hidden) { saveView(); tiles.suspend(); }
+    else { tiles.start(); tiles.resume(); warmDetails(); }
   });
-  window.addEventListener('pageshow', () => { if (!snapReady) scheduleSnapshot(700); });
+  window.addEventListener('pageshow', () => { if (!document.hidden) { tiles.start(); tiles.resume(); } });
   const measure = () => requestAnimationFrame(() => { measureLabels(); lodPass(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure); else setTimeout(measure, 800);
-  window.addEventListener('pagehide', () => { saveView(); suspendSnapshot(); });
+  window.addEventListener('pagehide', () => { saveView(); tiles.suspend(); });
 })();
 restoreURL();
 })();

@@ -35,3 +35,22 @@ test('wide chapter views clamp to the free map area, not underneath a mobile she
   vm.runInContext('clamp()',context);
   assert.equal(V.ty,-150,'Keep the chapter centred above the sheet even when the whole map is shorter than the screen');
 });
+
+test('home stays finite in short landscape windows and frames the title on desktop',()=>{
+  for (const [width,height] of [[640,200],[844,390],[1440,900]]) {
+    const context=vm.createContext({viewport:{width,height,folded:true},isDesktop:()=>width>=900,MAPW:2600,MAPH:2300});
+    vm.runInContext(source.slice(source.indexOf('function homeView()'),source.indexOf('// ---------- LOD')),context);
+    const {s,tx,ty}=context.homeView();
+    assert.ok(s>=Math.min(width/2600,height/2300)*.9);
+    assert.ok(Number.isFinite((height/2-ty)/s));
+    if(width===1440) assert.ok(tx+90*s>10 && ty+1800*s<height);
+  }
+});
+test('folded and map-only cameras reclaim the area under the panel',()=>{
+  const viewport={width:1440,height:900,chromeTop:74,folded:true};
+  const context=vm.createContext({viewport,isDesktop:()=>true,sheetState:'half'});
+  vm.runInContext(source.slice(source.indexOf('function visibleBounds('),source.indexOf('let anim =')),context);
+  assert.equal(context.visibleBounds().left,16);
+  viewport.mapOnly=true;
+  assert.deepEqual([...context.visibleCenter()],[720,450]);
+});

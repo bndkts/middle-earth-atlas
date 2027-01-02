@@ -33,6 +33,7 @@ index.html              Document shell and inline interactive map SVG
 src/app.js              Application and interaction logic
 src/data.js             Places, journeys, and timeline data
 src/images.js           Image metadata and asset paths
+src/tiles.js            Terrain tile rendering and caching
 src/details.mjs         Lazy-loaded close-up miniatures and viewport culling
 src/styles.css          Interface and layout styles
 src/map.css             SVG map styles used by the renderer
@@ -42,21 +43,17 @@ nginx.conf              UTF-8 static-server configuration
 scripts/                Repository validation
 ```
 
-The inline SVG remains the source artwork. One overview bitmap is reused during
-gestures; the culled vector map always returns at rest, so detail stays sharp at
-any display pixel ratio. Panning and zooming never prepare additional SVG images.
-The overview uses at most about 16 MB of RGBA pixels on mobile/touch devices or
-24 MB on desktop. Browser rendering overhead is additional to those budgets.
-Decoded images are detached after drawing; hiding the page cancels pending work
-and releases the canvas. Timeline and artwork-layer changes rebuild the preview.
-Labels, journeys and interactive miniatures remain separate. Marker emphasis
-animations finish after two pulses, allowing a settled map to stop repainting.
+The inline SVG supplies the terrain artwork and stays visible until the cached
+canvas tiles are ready. If tile rendering fails, the vector map remains usable.
+The renderer moves tiles with CSS transforms during gestures and refreshes the
+visible area as the camera settles. Labels, landmarks, routes and interactive
+miniatures remain separate.
 
 Zoom in closely to find **Little discoveries**: original SVG miniatures with
 short stories, available by touch or keyboard and switchable in Layers. Their
 small module is warmed during idle time (unless Data Saver is enabled); artwork
-appears at zoom 3.2, with finer discoveries at 4.4. Only nearby artwork is mounted, its screen size is capped, and the layer
-is hidden during gestures without changing the movement bitmap's memory budget.
+appears at zoom 3.2, with finer discoveries at 4.4. Only nearby miniatures are mounted,
+and their size on screen is capped.
 With the timeline enabled, dated miniatures follow the selected year. The
 miniatures are illustrative references, not precise geographical records.
 
@@ -139,3 +136,17 @@ tests to verify decoded dimensions and the no-upscaling limit.
 
 See `docs/plan-seo-geo-agents.md` and `docs/verification-seo-geo-agents.md` for
 implementation scope, verification results, and remaining live measurements.
+
+## Exploring the illustrated map
+
+On desktop, **Explore Atlas** opens the place index and filters. Search or select
+a landmark to open its entry. Use **F** for a map-only view and **Escape** to
+return. Where supported, map-only mode also uses browser fullscreen. Enable the
+timeline to see historical territories and dated buildings. **Layers** controls
+roads, place names, territory colours, routes and the extra discoveries.
+
+Landmark engravings live in the SVG overlay and stay anchored while the terrain
+tiles load. Their scale is capped at close range. At deeper zoom, look for gold
+sparks near the Weather Hills, the Misty Mountains, Rohan and the Bay of Belfalas.
+The small stories are illustrative. Smoke and ember effects settle after a few
+seconds and respect reduced motion.

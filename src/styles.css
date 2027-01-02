@@ -1,13 +1,13 @@
 :root{
-  --land:#eee0bf;--land-hi:#f7eed8;--sea:#adc3cb;--wave:#6f8f9b;--coast-halo:#4f6f7a;--ink:#3a2a1b;--ink-warm:#6b5334;--river:#5c86a3;--river-ink:#35566b;
-  --forest:#a3b075;--forest-dark:#7a8e5c;--forest-deep:#859c5c;--forest-gold:#cbb26a;--field:#e6d5a8;
-  --tree:#6b8443;--tree-std:#6b8443;--tree-sparse:#789251;--tree-dark:#3f5734;--tree-deep:#4e6b3a;--tree-gold:#a98a2e;--forest-ink:#3d5a2a;
-  --marsh:#9fb198;--peak:#e4d8bd;--peak-shade:#8a7256;--snow:#fcf9f1;--doom:#5b4741;--road:#7a5230;--desk:#3b2b22;--desk-2:#4a372b;
+  --land:#f2e3bf;--land-hi:#f7eed8;--sea:#99b8be;--wave:#6f8f9b;--coast-halo:#4f6f7a;--ink:#3a2a1b;--ink-warm:#6b5334;--river:#467e95;--river-ink:#35566b;
+  --forest:#a3b075;--forest-dark:#8a9969;--forest-deep:#859c5c;--forest-gold:#cbb26a;--field:#e6d5a8;
+  --tree:#6b8443;--tree-std:#6b8443;--tree-sparse:#789251;--tree-dark:#364f36;--tree-deep:#4e6b3a;--tree-gold:#a98a2e;--forest-ink:#3d5a2a;
+  --marsh:#9fb198;--peak:#e4d8bd;--peak-shade:#84613c;--snow:#fcf9f1;--doom:#5b4741;--road:#7a5230;--desk:#3b2b22;--desk-2:#4a372b;
   --accent:#8e2b1e;--accent-soft:rgba(142,43,30,.12);--gold:#b8892e;
   --paper:#f5ecd6;--paper-2:#ece0c4;--paper-3:#e3d5b3;--line:#cbb98f;--text:#2f2416;--muted:#7a6a4e;
   --shadow:0 10px 30px rgba(50,30,10,.28),0 2px 6px rgba(50,30,10,.18);--halo:var(--land);
   --set:#3a2a1b;--fort:#8e2b1e;--nat:#4d6a2e;--mtn:#6b4f2e;--wat:#35566b;--bat:#8e2b1e;--ruin:#7a6a4e;--ev:#8e2b1e;
-  --noise-op:.14;
+  --noise-op:.115;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -22,35 +22,27 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 #map.dragging{cursor:grabbing}
 #worldBase,#worldLab,#world{position:absolute;left:0;top:0;width:2600px;height:2300px;transform-origin:0 0;pointer-events:none}
 #tbase,#tlab,#terrain{position:absolute;left:0;top:0;display:block;width:2600px;height:2300px;overflow:visible}
-#snap{position:absolute;left:0;top:0;width:2600px;height:2300px;transform-origin:0 0;display:none;pointer-events:none;opacity:1}
-.rastered #snap{display:block;will-change:transform}
-.sheet-preview #snap{display:block}
-.sheet-preview #worldBase,.sheet-preview #terrain :is(#realms,.roads,.decor,.neat){visibility:hidden}
-.rastered:not(.restoring) #worldBase,.rastered:not(.restoring) #worldLab{visibility:hidden}
-/* Skip the heavy subtrees without propagating inherited visibility through every SVG node. */
-@supports(content-visibility:hidden){
-  .sheet-preview #worldBase,.rastered:not(.restoring) #worldBase,.rastered:not(.restoring) #worldLab{visibility:visible;content-visibility:hidden}
-}
-.rastered:not(.restoring) #terrain :is(#realms,.roads,.decor,.neat){visibility:hidden}
-.rastered #terrain :is(#realms,.roads,.decor,.neat){opacity:0}
-.fading #terrain :is(#realms,.roads,.decor,.neat){opacity:1;transition:opacity 70ms ease-out}
-.moving #world{will-change:transform}
+/* Canvas tile basemap (src/tiles.js): moved by transforms only, never repainted. */
+#tiles{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none;will-change:transform}
+/* Until the tiles take over they are drawn out of sight: every canvas shown beside
+   the inline map would cost a full compositing update of its ~25,000 shapes. */
+#map:not(.tiled) #tiles{display:none}
+#tiles .lv{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#tiles canvas{position:absolute;left:0;top:0;display:block}
+#tiles .tl{opacity:0;transition:opacity .16s linear}
+#tiles .tl.in{opacity:1}
+@media (prefers-reduced-motion:reduce){#tiles .tl{transition:none}}
+/* Lettering, realms, roads and routes stay live above the tiles; while moving they
+   are scaled as textures and redrawn sharp when the gesture ends. */
+.moving #world,.moving #worldLab{will-change:transform}
 .moving #markers{will-change:transform}
-.rastered #worldLab{opacity:0}
-.fading #snap{opacity:0;transition:opacity 70ms ease-out}
-.fading #worldLab{opacity:1;transition:opacity 70ms ease-out}
-.moving.fallback #tlab{display:none}
 
 #markers{position:absolute;left:0;top:0;width:0;height:0;z-index:3;contain:layout style;transform-origin:0 0}
 #tex{position:absolute;inset:0;pointer-events:none;z-index:2;background-image:url("../assets/texture.png");background-size:256px 256px;opacity:var(--noise-op)}
 /* ---------- terrain svg ---------- */
 
-.z-lo .waves{opacity:.6}
-.z-hi .waves{opacity:.35}
 #terrain{--zs:1}
 #details{position:absolute;inset:0;width:2600px;height:2300px;overflow:visible;pointer-events:none}
-/* No miniature SVG painting, interaction, or focus targets during a gesture. */
-.gesture #details{display:none}
 .detail-scene{pointer-events:auto;cursor:pointer;outline:none}
 .detail-hit{fill:transparent;stroke:none}
 .detail-scene:focus-visible .detail-hit{fill:var(--accent-soft);stroke:var(--accent);stroke-width:.5;stroke-dasharray:1 1}
@@ -68,14 +60,18 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 }
 .gesture.fallback .trees,.gesture.fallback .mreed,.gesture.fallback .mwater,.gesture.fallback .waves,.gesture.fallback .fcell,.gesture.fallback .fhatch,.gesture.fallback .pkh,.gesture.fallback .pkk,.gesture.fallback .hlh{display:none}
 
-.z-hi .pkl,.z-hi .trt,.z-hi .fcanopy,.z-hi .land{stroke-width:calc(var(--zs) * .9px)}
-.z-hi .hll{stroke-width:calc(var(--zs) * .5px)}
 /* dynamic svg (routes, directions) */
-.jr{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.85;stroke-dasharray:9 5}
-.jr-glow{fill:none;stroke:var(--halo);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.7}
-.jr-pt{fill:var(--halo);stroke-width:2;vector-effect:non-scaling-stroke}
-.dirline{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:2 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.dirend{fill:var(--accent);stroke:var(--halo);stroke-width:2;vector-effect:non-scaling-stroke}
+/* The world is magnified by a CSS transform, so sizes here are screen pixels
+   times --route-px (one screen pixel in map units, updated in steps while zooming). */
+#dyn{--route-px:1}
+.jr,.jr-glow,.jr-prog,.dirline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.jr{stroke-width:calc(3px * var(--route-px) + .9px);opacity:.9;stroke-dasharray:calc(8px * var(--route-px) + 2.4px) calc(5.5px * var(--route-px) + 1.7px)}
+.jr-glow{stroke:var(--halo);stroke-width:calc(6px * var(--route-px) + 1.1px);opacity:.7}
+.jr-prog{stroke-width:calc(4px * var(--route-px) + .9px);opacity:.95}
+.jr-pt,.dirend{transform-box:fill-box;transform-origin:center;transform:scale(var(--route-px));stroke-width:2}
+.jr-pt{fill:var(--halo);transform:scale(clamp(calc(.55 * var(--route-px)),.8333,var(--route-px)))} /* smaller in the overview, where stops crowd */
+.dirline{stroke:var(--accent);stroke-width:calc(2.5px * var(--route-px));stroke-dasharray:calc(2px * var(--route-px)) calc(6px * var(--route-px))}
+.dirend{fill:var(--accent);stroke:var(--halo)}
 /* ---------- markers ---------- */
 .mk{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;white-space:nowrap;pointer-events:auto;cursor:pointer;--c:var(--set);color:var(--ink)}
 .mk.lod,.mk.off,.mk.cat{display:none}
@@ -93,6 +89,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .mk.k1.flip .ic{margin-right:-8.5px}
 .mk.area .ic{display:none}
 .mk.area .lb{font-family:'Cinzel',Georgia,serif;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-left:-.5em;transform:translateX(-50%)}
+.mk.area.wooded .lb{opacity:1;font-weight:700;letter-spacing:.14em;text-shadow:0 0 2px var(--halo),0 0 3px var(--halo),0 0 4px var(--halo),1px 1px 0 var(--halo),-1px -1px 0 var(--halo),1px -1px 0 var(--halo),-1px 1px 0 var(--halo)}
 .mk.gone{opacity:.28;filter:grayscale(1)}
 .mk.sel{z-index:5}.mk.sel .ic{transform:scale(1.5);color:var(--accent)}
 .mk.sel .lb{color:var(--accent);font-weight:700}
@@ -115,6 +112,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 #search .logo{width:26px;height:26px;color:var(--accent);flex:none}
 #q{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:17px;color:var(--text);padding:6px 0;outline:none}
 #q::placeholder{color:var(--muted);font-style:italic}
+/* #qclear is the clear button; the browser's own would sit beside it and take room from the query. */
+#q::-webkit-search-cancel-button{display:none}
 #qclear{width:32px;height:32px;border-radius:50%;display:none;align-items:center;justify-content:center;color:var(--muted)}
 #qclear.on{display:flex}
 #chips{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 92%,transparent)}
@@ -332,14 +331,15 @@ a{color:var(--accent)}
   #toast.on{transform:none}
 }
 @media (min-width:900px){
-  #sheet{left:16px;top:16px;bottom:16px;right:auto;width:400px;transform:none !important;pointer-events:none}
+  /* The search row and the panel share one box, open or folded: 416px plus a 16px gap is the 432px the camera reserves. */
+  #sheet{left:24px;top:16px;bottom:16px;right:auto;width:392px;transform:none !important;pointer-events:none}
   #sheet .panel{border-radius:18px;top:var(--topH,112px);bottom:0;border:1px solid var(--line);box-shadow:var(--shadow)}
   #sheet .panel::before{bottom:8px;border-bottom:1px solid var(--line);border-radius:12px}
   #grab{display:none}
   /* Keep the paper frame clear; let scrolling ink fade into the paper inside it. */
   #sheetbody{overflow-y:auto !important;margin:9px;padding:14px 9px 18px;border-radius:10px;mask-image:linear-gradient(to bottom,transparent,#000 14px,#000 calc(100% - 18px),transparent);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
   #sheetbody::-webkit-scrollbar{width:8px}#sheetbody::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;border:2px solid var(--paper)}
-  #top{left:16px;right:auto;width:400px;padding:16px 0 0}
+  #top{left:24px;right:auto;width:392px;padding:22px 0 0}
   #chips{flex-wrap:wrap;overflow:visible;mask-image:none;padding-bottom:0;gap:5px}
   #ctrls{top:16px}
   #attrib{bottom:14px}
@@ -376,7 +376,6 @@ a{color:var(--accent)}
   .presets .chip:hover{border-color:var(--accent)}
   #qclear:hover{color:var(--accent)}
 }
-.jr-prog{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.95}
 .wp{position:absolute;left:0;top:0;pointer-events:none;display:none;z-index:6;--jc:var(--accent)}
 .wp.on{display:block}
 .wp i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:var(--jc);border:3px solid var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -400,3 +399,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #year-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:13px}
 #year-form select,#year-form input{font:inherit;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:5px;max-width:150px}
 #year-number{width:76px}
+
+/* Keep the sheet and filters together when the desktop atlas is folded. */
+#panel-toggle{display:none}
+#map-only{position:absolute;z-index:25;right:10px;top:calc(env(safe-area-inset-top,0px) + 14px)}
+@media(max-width:699px){#search{margin-right:48px}}
+@media(min-width:700px){#map-only{top:auto;bottom:90px}}
+@media(min-width:900px){
+  #map:after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;box-shadow:inset 0 0 0 5px #f4e9cd,inset 0 0 0 6px #705439,inset 0 0 0 9px #f4e9cd,inset 0 0 0 10px #70543999,inset 0 0 65px #60331530}
+  #ctrls,#map-only{right:22px}
+  #map-only{bottom:56px}
+  #top{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #search{min-width:0;border-radius:9px}
+  #panel-toggle{display:block;pointer-events:auto;background:#782d20;color:var(--paper);font:600 14px Cinzel,Georgia,serif;padding:0 16px;border:1px solid #6c2c14;border-radius:9px;box-shadow:var(--shadow)}
+  /* The longer label keeps its room, so the button and the search field never change size. */
+  #panel-toggle::after{content:attr(data-widest);display:block;height:0;overflow:hidden;visibility:hidden}
+  #panel-toggle:focus-visible{outline:2px solid var(--paper);box-shadow:0 0 0 6px var(--accent)}
+  #chips{grid-column:1/-1}
+  .folded #sheet,.folded #chips{display:none}
+  .folded #scalebar{left:24px}
+  #attrib{right:22px}
+  #ctrls{max-height:calc(100dvh - 130px);overflow-y:auto;padding:5px;right:17px}
+  #ctrls>*{flex-shrink:0;box-shadow:0 2px 6px #321e0a30}
+}
+#app.map-only :is(#top,#sheet,#ctrls,#attrib,#scalebar){display:none}
+#app.map-only #map-only{opacity:.42}
+#app.map-only #map-only:is(:hover,:focus-visible){opacity:1}
+#app.map-only #map-only svg{transform:rotate(45deg)}
+
+/* The drawing marks the site. Keep the underlying button and focus target. */
+.mk.illustrated:not(.gone) .ic{opacity:0}
+.mk.illustrated:not(.gone) .lb{transform:translateY(8px)}
+.artwork-expand.unavailable{padding:10px;font-size:14px;color:var(--accent)}
