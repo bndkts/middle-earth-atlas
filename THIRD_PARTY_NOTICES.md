@@ -15,3 +15,16 @@ Middle-earth, The Hobbit, The Lord of the Rings, and related names and
 characters are the property of their respective rights holders. This is an
 unofficial fan project and is not affiliated with or endorsed by the Tolkien
 Estate, Middle-earth Enterprises, or their licensees.
+
+## Moria
+
+The regional map embeds Latin WOFF2 subsets of Cinzel and IM Fell English from
+[Fontsource](https://fontsource.org/). Both typefaces are distributed under
+the SIL Open Font License 1.1. The accompanying copyright statements and
+licences are in [Cinzel](assets/fonts/cinzel-LICENSE.txt) and
+[IM Fell English](assets/fonts/im-fell-english-LICENSE.txt).
+
+The colour illustrations for Moria were created with OpenAI image generation.
+The ink survey is generated from the project's drawing code. See the
+[artwork notes](docs/moria-submap.md) for provenance. These interpretations
+confer no rights in the underlying Tolkien works.

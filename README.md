@@ -150,3 +150,16 @@ tiles load. Their scale is capped at close range. At deeper zoom, look for gold
 sparks near the Weather Hills, the Misty Mountains, Rohan and the Bay of Belfalas.
 The small stories are illustrative. Smoke and ember effects settle after a few
 seconds and respect reduced motion.
+
+## Inside Moria
+
+Choose Moria on the world map or open [the regional map](maps/moria/index.html)
+at `/maps/moria/`. Switch between the painted **Illustration** and the ink
+**Survey** to see how the halls, stairs and mines connect. Choose a number or
+index entry to see the place up close. The first six stops follow the
+Fellowship from gate to gate. A link such as `/maps/moria/#bridge` opens that
+scene directly. Use **0** with the map focused to return to the whole mountain.
+
+Both views are imagined sections and contain story spoilers. The descriptions
+also work without JavaScript. See the [map notes](docs/moria-submap.md) for
+the sources, controls and artwork workflow.
