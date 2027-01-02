@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {FORESTS,refine} from './refine-woodland.mjs';
 import {LIMIT} from './mirkwood.mjs';
+import {CLUMPS,lonely,uses} from './canopy.mjs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const atlas={};atlas.window=atlas;vm.runInNewContext(readFileSync(new URL('../src/data.js',import.meta.url),'utf8'),atlas);
 const {places}=atlas.ATLAS_DATA;
@@ -14,7 +15,8 @@ const glyphs=[...wood.matchAll(/<use href="#(\w+)" transform="translate\((\S+) (
   .map(([,id,x,y,turn,scale,cls])=>({id,x:+x,y:+y,turn:+turn,scale:+scale,added:id.startsWith('cn')||/\brim\b/.test(cls)}));
 const numbers=d=>d.match(/-?\d+(?:\.\d+)?/g).map(Number);
 const ends=d=>{const v=numbers(d),out=[[v[0],v[1]]];for(let i=6;i<v.length;i+=6)out.push([v[i],v[i+1]]);return out;};
-const curve=(d,steps=8)=>{const v=numbers(d),out=[[v[0],v[1]]];for(let i=2;i+5<v.length;i+=6){const [px,py]=out.at(-1);for(let k=1;k<=steps;k++){const t=k/steps,u=1-t;
+// Close enough that nothing fits between two points: a road curve is up to 130 units long.
+const curve=(d,steps=60)=>{const v=numbers(d),out=[[v[0],v[1]]];for(let i=2;i+5<v.length;i+=6){const [px,py]=out.at(-1);for(let k=1;k<=steps;k++){const t=k/steps,u=1-t;
   out.push([0,1].map(a=>u*u*u*[px,py][a]+3*u*u*t*v[i+a]+3*u*t*t*v[i+2+a]+t*t*t*v[i+4+a]));}}return out;};
 const inside=(x,y,P)=>{let hit=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)hit=!hit;}return hit;};
 const boundary=ends(html.match(/class="fwash f-dark mirk" d="([^"]+)"/)[1]);
@@ -60,6 +62,9 @@ test('the new growth stays out of the first paint',()=>{
   const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),shown=app.indexOf("classList.replace('boot', 'sketch')");
   assert.ok(shown>0&&shown<app.indexOf('engine.index('),'everything is laid out before the tiles read the map');
   assert.match(css,/\.sketch #forest-trees :is\(\[href\^="#cn"\],\.rim\)\{visibility:hidden\}/,'hidden, but measured');
+  assert.match(css,/:is\(\.boot,\.sketch\) #forest-trees\{--fine:hidden\}/,'the sketch asks for light trees');
+  assert.match(css,/^\.cng,\.cns,\.cnl,\.cnt,\.trs\{visibility:var\(--fine,inherit\)\}/m,'and the marks of the crowns listen');
+  assert.match(readFileSync(new URL('../src/tiles.js',import.meta.url),'utf8'),/if \(!live && o\.onFail\) o\.onFail\(\);/,'an engine that fails says so');
   for(const end of ['onFail: finishSketch','catch (e) { finishSketch(); return noTiles; }',"add('tiled'); finishSketch()",'setTimeout(finishSketch'])
     assert.ok(app.includes(end),'the sketch ends with '+end);
 });
@@ -85,7 +90,7 @@ const TOTALS={'woodland-fangorn':130,'woodland-celebrant':35,'woodland-forlindon
 // Places with a marker that no new crown may cover.
 const OPEN=['derndingle','treebeards-hill','entwash-source','forlond','caras-galadhon','cerin-amroth','the-tongue','hay-gate','high-hay','bonfire-glade','tom-bombadils-house',
   'crickhollow','combe','forsaken-inn','trolls-cave','eilenach','halifirien','imloth-melui','crossings-of-erui','henneth-annun','forbidden-pool','cross-roads','stock','woodhall',
-  'rammas-echor','carrock','old-ford','beorns-house','ost-in-edhil'];
+  'rammas-echor','carrock','old-ford','beorns-house','ost-in-edhil','haysend','breredon'];
 
 test('every wood keeps to its ground and leaves water, roads, places and the great peaks open',()=>{
   const lanes=cls=>[...html.matchAll(new RegExp(`class="${cls}"[^>]* d="([^"]+)"`,'g'))].flatMap(([,d])=>curve(d));
@@ -107,12 +112,25 @@ test('every wood keeps to its ground and leaves water, roads, places and the gre
       if(t.y<g.y&&Math.abs(t.x-g.x)<34&&g.y-t.y<26)assert.fail(`${forest.id}: ${t.id} at ${t.x} ${t.y} is painted over ${g.id} at ${g.x} ${g.y}`);}});
     for(const g of added){
       const low=/hem/.test(g.cls)||g.id==='cn5',clump=/^cn/.test(g.id),middle=g.y-(low?2:clump?4:8)*g.scale; // of the crown
-      const far=(list,y)=>Math.min(...list.map(([x,z])=>Math.hypot(x-g.x,z-y))),fail=what=>wrong.push(`${forest.id}: ${g.id} at ${g.x} ${g.y} ${what}`);
+      const far=(list,y)=>list.reduce((m,[x,z])=>Math.min(m,Math.hypot(x-g.x,z-y)),1e9),fail=what=>wrong.push(`${forest.id}: ${g.id} at ${g.x} ${g.y} ${what}`);
       if(!edge.some(([x,y])=>Math.hypot(x-g.x,y-g.y)<9)&&!inside(g.x,g.y-4,edge))fail('stands outside its ground');
       if(far(rivers,clump?middle:g.y)<2.5||far(rivers,middle)<2.5)fail('stands in a river');
       if(clump&&far(roads,middle)<2.5||!clump&&far(roads,g.y)<1.5)fail('stands on a road');
       for(const p of open)if(Math.hypot(g.x-p.x,middle-p.y)<4)fail('hides '+p.id);
       for(const p of peaks)if(g.y<p.y&&Math.abs(g.x-p.x)<p.w*(1-(p.y-g.y)/p.h))fail('climbs '+p.id);
+    }
+  }
+  assert.deepEqual(wrong,[]);
+});
+
+test('no scrub stands alone and no new growth hides a peak of Mordor',()=>{
+  const wrong=[],peaks=[...html.matchAll(/<use href="#mp\d" transform="translate\((\S+) (\S+)\)[^"]*scale\((\S+)\)/g)].map(([,x,y,k])=>({x:+x,y:+y,k:+k}));
+  assert.ok(peaks.length>100,'the peaks of Mordor are found');
+  for(const forest of FORESTS){
+    const list=uses(group(forest.id)),clumps={...CLUMPS,...forest.clumps};
+    for(const g of list.filter(g=>g.id.startsWith('cn'))){
+      if(/hem/.test(g.cls)&&lonely(g,list,clumps))wrong.push(`${forest.id}: ${g.id} at ${g.x} ${g.y} stands alone`);
+      for(const p of peaks)if(Math.hypot(g.x-p.x,g.y-4*g.s-(p.y-13*p.k))<5)wrong.push(`${forest.id}: ${g.id} at ${g.x} ${g.y} hides the peak at ${p.x} ${p.y}`);
     }
   }
   assert.deepEqual(wrong,[]);

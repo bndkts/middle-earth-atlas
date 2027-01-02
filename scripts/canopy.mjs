@@ -81,6 +81,11 @@ export const CLUMPS={
   cn6:[[c(-4.2,-8,3.1,40),c(4.6,-7.2,2.9,41)],[c(.3,-5,5.5,42)]],
   cn7:[[t(-3.4,-4.4,9.4,3.1,43),c(3.4,-7.9,3.1,44)],[c(-4.9,-3.5,3,45),c(1.1,-4,3.5,46),t(6.4,.1,7.2,2.7,47)]],
 };
+// The crowns of a glyph on the map, as circles: centre and radius. A single tree counts as one.
+export const discsOf=({id,x,y,s},clumps=CLUMPS)=>clumps[id]?clumps[id].flat().map(o=>o.h?[x+o.x*s,y+(o.y-o.h*.36)*s,o.w*s*1.05]:[x+o.x*s,y+o.y*s,o.rx*s]):[[x,y-7*s,3.4*s]];
+// Scrub farther than this from every other crown is no edge of a wood but a lonely bush.
+export const LONE=3.5;
+export const lonely=(o,others,clumps)=>{const own=discsOf(o,clumps);return !others.some(t=>t!==o&&discsOf(t,clumps).some(([u,v,q])=>own.some(([x,y,r])=>Math.hypot(x-u,y-v)<r+q+LONE)))};
 export const canopy=([back,front])=>{
   const gloom=front.map(o=>o.h?draw({...o,x:o.x+.4,y:o.y+.2,h:o.h*1.12,w:o.w*1.22}).line:draw({...o,x:o.x+.35,y:o.y-.1,rx:o.rx*1.17}).line).join('');
   return shape('cnc',join(back,'line'))+shape('cng',join(back,'shade')+gloom)+shape('cnc',join(front,'line'))
@@ -125,7 +130,8 @@ export function plant(html,trees,profile){
   const {limit:LIMIT,clumps:own={},roads:ways='road road-(?:old|path)',scrub='cn5',rim:stand=['mk6','mk8','mk7'],size=()=>[.8,.48],spacing=4.3,strict=true,sparse=4.4,hem=(x,y)=>'a'+Math.floor(hash(x,y,24)*2.6)}=profile,CLUMP={...CLUMPS,...own};
   const edge=outline(html.match(profile.wash)[1]),eaves=edge.filter((_,i)=>i%3===0),within=(x,y)=>inside(x,y,edge);
   const lane=(kind,steps,far)=>[...html.matchAll(new RegExp(`class="${kind}"[^>]* d="([^"]+)"`,'g'))].map(([,d])=>outline(d,steps).filter(([x,y])=>within(x,y)||strict&&gap(x,y,edge)<far)).filter(l=>l.length);
-  const water=lane('rv',strict?6:1,15).flat(),roads=lane(ways,12,10).flat();
+  // Road curves are up to 130 units long: with 12 steps a bush still fits between two points.
+  const water=lane('rv',strict?6:1,15).flat(),roads=lane(ways,strict?60:12,10).flat();
   // Hills, webs and doors that the roof must leave open: centre, half width, height above, depth below.
   const relief=[...html.matchAll(/<use href="#(gm|mm|bm|wm|mp|hl|web|raft)\d?" transform="translate\(([\d.]+) ([\d.]+)\)[^"]*scale\(([\d.]+)\)/g)].map(([,k,x,y,s])=>({x:+x,y:+y,...{gm:{w:14.5*s+1,up:23*s,down:3},mm:{w:14.5*s+1,up:23*s,down:3},bm:{w:14.5*s+1,up:20*s,down:3},wm:{w:14.5*s+1,up:23*s,down:3},mp:{w:14.5*s+1,up:23*s,down:3},hl:{w:8*s+1,up:7*s,down:3},web:{w:7,up:6,down:6},raft:{w:5,up:6,down:3}}[k]}));
   const clear=relief.concat((profile.open||[]).map(([x,y,w=5,up=4,down=4])=>({x,y,w,up,down}))).filter((o,i)=>strict&&i>=relief.length||within(o.x,o.y));
@@ -158,8 +164,8 @@ export function plant(html,trees,profile){
   const xs=edge.map(p=>p[0]),ys=edge.map(p=>p[1]),[X0,Y0,X1,Y1]=profile.box||[Math.floor(Math.min(...xs))-8,Math.floor(Math.min(...ys))-8,Math.ceil(Math.max(...xs))+8,Math.ceil(Math.max(...ys))+8];
   const W=X1-X0,H=Y1-Y0,cover=new Uint8Array(W*H);
   const stamp=(x,y,r)=>{for(let j=Math.ceil(y-r);j<=y+r;j++)for(let i=Math.ceil(x-r);i<=x+r;i++)if((i-x)**2+(j-y)**2<=r*r&&i>=X0&&i<X0+W&&j>=Y0&&j<Y0+H)cover[(j-Y0)*W+i-X0]=1};
-  const discs=(id,x,y,s)=>CLUMP[id].flat().map(o=>o.h?[x+o.x*s,y+(o.y-o.h*.36)*s,o.w*s*1.05]:[x+o.x*s,y+o.y*s,o.rx*s]);
-  for(const o of all)stamp(o.x,o.y-7*o.s,3.4*o.s);
+  const discs=(id,x,y,s)=>discsOf({id,x,y,s},CLUMP);
+  for(const o of all)stamp(...discsOf(o,{})[0]);
   const roof=[];
   const behind=(t,x,y)=>t.y<y||t.y===y&&t.x<=x; // as painted below
   const fits=(id,x,y,s)=>discs(id,x,y,s).every(([cx,cy,r])=>within(cx,cy)&&within(cx+r-1.8,cy)&&within(cx-r+1.8,cy)&&!steep(cx,cy)&&!glade(cx,cy,r,id===scrub?.6:1)
@@ -193,7 +199,8 @@ export function plant(html,trees,profile){
   for(let y=Y0+16;y<Y1-4;y+=2)for(let x=X0+6;x<X1-5;x+=2)if(within(x,y)&&!glade(x,y,1.6,.6))holes.push([x,y,Math.hypot(x-heart[0],y-heart[1])]);
   holes.sort((p,q)=>p[2]-q[2]);
   for(const limit of [.8,.55])for(const [x,y] of holes)if(roof.length+rim.length<LIMIT&&bare(x,y)>=limit)put(profile.kinds(x,y,false,m),x,y+4+hash(x,y,17)*1.5);
-  all.push(...roof);
+  const grown=[...all,...roof];
+  all.push(...roof.filter(o=>!strict||!o.cls.includes('hem')||!lonely(o,grown,CLUMP)));
 
   // Painted from north to south. A glyph joins the last group of its bucket unless a crown painted
   // since then reaches it, so no seam shows where two buckets meet.

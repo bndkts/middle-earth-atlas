@@ -73,7 +73,9 @@ function matrixOf(str) {
   }
   return m;
 }
-const policy = { LMIN, LMAX, density, levelFor, variantFor, zsFor, tileRange, matrixOf };
+// rim, hem and fr are notes of the woodland script: no style, so no colours of their own.
+function inkClass(cls) { return cls.replace(/ (?:rim|hem|fr)(?= |$)/g, ''); }
+const policy = { LMIN, LMAX, density, levelFor, variantFor, zsFor, tileRange, matrixOf, inkClass };
 
 // ---------- engine ----------
 const NS = 'http://www.w3.org/2000/svg';
@@ -189,8 +191,7 @@ function create(o) {
     const sym = ref && ref[0] === '#' ? symbolFor(svg, ref.slice(1)) : null, m = sym && matrixOf(use.getAttribute('transform'));
     if (!m) return null;
     const x = +use.getAttribute('x') || 0, y = +use.getAttribute('y') || 0;
-    // rim, hem and fr are notes of the woodland script: no style, so no colours of their own.
-    const c = ctxOf(chain, (use.getAttribute('class') || '').replace(/ (?:rim|hem|fr)\b/g, ''), use.getAttribute('style') || '', false);
+    const c = ctxOf(chain, inkClass(use.getAttribute('class') || ''), use.getAttribute('style') || '', false);
     if (!c.syms.has(sym)) { c.syms.add(sym); for (const sh of sym.shapes) c.sigs.add(sh.sig); }
     return { s: sym, c: c.i, m: [m[0], m[1], m[2], m[3], m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]], k: Math.sqrt(Math.max(m[0] * m[0] + m[1] * m[1], m[2] * m[2] + m[3] * m[3])) };
   }
@@ -683,7 +684,8 @@ function create(o) {
     if (edge) { g.save(); g.beginPath(); g.rect(0, 0, (r[2] - r[0]) * sc, (r[3] - r[1]) * sc); g.clip(); }
     paint(g, layer, r, sc, q.x * u, q.y * u, srcs);
     if (edge) g.restore();
-    // Tiles made before the takeover replace an identical picture: no fade.
+    // Tiles made before the takeover appear at once: the inline drawing, in which the woods are still
+    // a sketch, goes in the same step, so a fade would show bare paper.
     c.className = live ? 'tl' : 'tl in'; c.style.left = q.x * TILE + 'px'; c.style.top = q.y * TILE + 'px';
     layer.el.appendChild(c);
     const t = { key: q.key, layer, x: q.x, y: q.y, c, used: ++clock, at: live ? now() : 0 };

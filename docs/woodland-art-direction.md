@@ -45,7 +45,8 @@ spot, which tone, which tree and which clump stands there.
   Methedras or Mindolluin, and older trees on Mindolluin are slim spruces.
 - **Edge.** Single trees stand up to 4 units outside the wash, whose boundary is
   unchanged, and low scrub (class `hem`) hides its hem where no crown reaches it, but
-  never on a mountain flank, a road or a river bank. Mirkwood is older than these limits
+  never on a mountain flank, a road or a river bank, and never alone: a bush more than
+  3.5 units from every other crown is dropped. Mirkwood is older than these limits
   and keeps its edge (`strict: false`). No wood has a cast shadow, inner pools or
   a drawn outline any more.
 - **Tone.** Every glyph takes three colours from its class: `a` warm or `b` cool, from
