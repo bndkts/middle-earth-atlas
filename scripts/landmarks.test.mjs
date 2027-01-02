@@ -62,3 +62,12 @@ test('keyboard focus transfers to visible artwork when the marker is unavailable
   context.syncLandmarkFocus();
   assert.equal(attrs.size,0);
 });
+test('the drawing styles of landmarks and creatures have no leftovers',()=>{
+  const css=load('src/map.css').replace(/\/\*[\s\S]*?\*\//g,'').replace(/\{[^}]*\}/g,'{}');
+  const own=/^(moon|ag|gt|tw|vh|sm|eg|er|sk)-/;
+  const styled=new Set([...css.matchAll(/\.([a-z][\w-]*)/g)].map(m=>m[1]).filter(c=>own.test(c)));
+  const used=new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap(m=>m[1].split(/\s+/)).filter(c=>own.test(c)));
+  assert.ok(styled.size>40);
+  assert.deepEqual([...styled].filter(c=>!used.has(c)),[],'styled but not drawn');
+  assert.deepEqual([...used].filter(c=>!styled.has(c)),[],'drawn but not styled');
+});

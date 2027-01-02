@@ -131,6 +131,7 @@
 .pkh{fill:none;stroke:var(--peak-ink,var(--ink));stroke-width:calc(var(--zs,1) * var(--hatch,.34px));stroke-opacity:.78;stroke-linecap:round}
 .pkk{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .5px);stroke-opacity:.55;stroke-linecap:round}
 .pksnow{fill:var(--snow);stroke:none}
+.er-rib{fill:#8b8e8b}.er-snow{fill:#aab2b6}
 .doomf{fill:var(--doom)}.lava{fill:#d8471f}
 .doom-lit{fill:#8d7566}.doom-shade{fill:#2a1f1e;fill-opacity:.82}
 .doom-contour{fill:none;stroke:var(--ink);stroke-width:calc(var(--zs,1) * .6px);stroke-linejoin:round;stroke-linecap:round}
@@ -202,21 +203,24 @@
 .road-dark,.z-hi .road-dark{stroke:#d9c7ac;stroke-width:1.1;stroke-dasharray:4 2;opacity:.85} /* pale dust on the black ground */
 .roads-off .roads{display:none}
 .twf{fill:var(--land-hi)}.twl{fill:none;stroke:var(--ink);stroke-width:.7}
-.shp{fill:var(--land-hi)}.shl{fill:none;stroke:var(--ink);stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}.shs{fill:var(--paper);stroke:var(--ink);stroke-width:.7}
 .fade{stroke:none;pointer-events:none}
 .fs{stop-color:var(--land)}
 /* lettering on the sheet */
 .lblpath{fill:none;stroke:none}
 .ml{font-family:'Cinzel',Georgia,serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:.17em;stroke-linejoin:round;pointer-events:none;letter-spacing:.22em;transition:opacity .25s}
-.ml-reg{font-weight:600;opacity:.68;letter-spacing:.23em;stroke-width:.10em}
+.ml-reg{font-weight:600;opacity:.68;letter-spacing:.23em;stroke-width:.10em}.ml-reg.ash{fill:#23170f;opacity:.76}
 .ml-sub{font-weight:600;opacity:.84}.ml-sub.ash{fill:#23170f;opacity:1}
 .ml-forest{font-weight:600;fill:var(--forest-ink);opacity:.85}
+/* Fangorn is darker and Lothlórien yellower than the sheet: darker ink, a fuller halo */
+.ml-wood{fill:#22351a;opacity:1;stroke-width:.24em}.ml-gold{fill:#4a3208;opacity:1;stroke-width:.24em}
 .ml-mtn{font-weight:600;fill:var(--ink);opacity:.86;letter-spacing:.25em}
 .ml-water,.ml-sea,.ml-seasub{font-family:'IM Fell English',Georgia,serif;font-style:italic;fill:var(--river-ink);letter-spacing:.12em;stroke:var(--land);font-weight:400}
 .ml-sea,.ml-seasub{stroke:var(--sea)}
 .ml-sea{opacity:.6;letter-spacing:.4em}.ml-seasub{opacity:.5}
 .ml-water{opacity:.85}.ml-water.bitter{fill:#22332f;opacity:1}
-.ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}
+.ml-hist{font-weight:700;opacity:0;fill:var(--accent);letter-spacing:.3em}.tl-on .ml-hist{opacity:.8}
+/* on Mirkwood's closed canopy ink would sink in: pale letters with a dark edge */
+.ml-pale{fill:#f3e8c9;stroke:#22331a}
 .ml-cap{font-family:'IM Fell English',Georgia,serif;font-style:italic;font-weight:400;fill:var(--ink);opacity:.62;letter-spacing:.3em;stroke:none}
 .ml.hid{opacity:0;pointer-events:none!important}
 .tlabels-off .mlabels{display:none}
@@ -251,7 +255,8 @@
 .z-vlo .peaks .rg-mordor:not(.rg-low){display:inline} /* the black fence stays closed on a phone */
 .z-vlo .peaks .d2:not(.rg-low){display:inline} /* and no other range breaks up into bare shade */
 .z-vlo .pkh,.z-vlo .pkk,.z-vlo .hlh,.z-vlo .mwater,.z-vlo .mreed,.z-vlo .fcell,.z-vlo .fhatch{display:none}
-.z-lo .pkk{display:none}
+.z-lo .pkk,.z-lo .ag-axe{display:none}
+.z-lo .decor use[href="#fell"]{display:none} /* far off its wings would seem to grow from the tower of Minas Morgul */
 .z-lo .mountains{--ridge:1.15px;--hatch:.53px}
 .z-vlo .menv{opacity:.06}
 
@@ -268,7 +273,6 @@
 .ar-stone{fill:var(--land-hi);stroke:var(--ink);stroke-width:.45;stroke-linejoin:round}
 .ar-rock{fill:#c9bd9f;stroke:var(--ink-warm);stroke-width:.35;stroke-linejoin:round}
 .ar-dark .ar-stone{fill:#514942}
-#gate .ar-stone{fill:#2f2826;stroke:#d8cbb4;stroke-width:.7} /* stands before black mountains */
 .ar-shade{fill:var(--ink);opacity:.24}
 .ar-line,.ar-fine{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
 .ar-line{stroke-width:.4}
@@ -279,6 +283,38 @@
 .ar-recess{fill:#766e5c;stroke:var(--ink);stroke-width:.35}
 .ar-turf{fill:var(--forest-dark);stroke:var(--ink-warm);stroke-width:.35}
 .ar-door{fill:#557343;stroke:var(--ink);stroke-width:.4}
+/* Works of Gondor and Mordor. The kings and the Black Gate are live artwork without --zs:
+   --nib keeps their contours as fine as the rocks around them near by and firmer far off, where the other
+   variables also lighten the lit parts, darken cliff and shade and let folds and windows step back. */
+.z-mid .decor{--nib:1.9;--rim:#eadfc6;--face:#776a5e;--iron:#8f8a81}.z-lo .decor{--nib:2.7;--wash:.3;--cliff:#85765f;--iron:#aaa498;--face:#85776a;--rim:#f4ead3}
+.z-mid .glyphs{--nib:1.5}.z-lo .glyphs{--nib:2.4;--dusk:.66;--slit:.4}
+.ag-rock{fill:var(--cliff,#a4967e);stroke:#43362b;stroke-width:calc(var(--nib,1) * .11px);stroke-linejoin:round}
+.ag-cast{fill:#574a3d;fill-opacity:.62}
+.ag-king{fill:#f0e7d3;stroke:#33271d;stroke-width:calc(var(--nib,1) * .135px);stroke-linejoin:round;stroke-linecap:round}
+.ag-lit{fill:#fffbf0}
+.ag-dim{fill:#75654f;fill-opacity:calc(var(--wash,1) * .46)}
+.ag-deep{fill:#3f3328;fill-opacity:calc(var(--wash,1) * .72)}
+.ag-cut{fill:none;stroke:#33271d;stroke-width:.08px;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:calc(var(--wash,1) * .75)}
+.gt-crag{fill:#84756a;stroke:#1d1514;stroke-width:calc(var(--nib,1) * .15px);stroke-linejoin:round}
+.gt-wall{fill:#352c28;stroke:#15100f;stroke-width:calc(var(--nib,1) * .17px);stroke-linejoin:round}
+.gt-face{fill:var(--face,#66584e)}
+.gt-dark{fill:#15100f;fill-opacity:.66}
+.gt-iron{fill:#0f0b0a}
+.gt-leaf{fill:var(--iron,#7f7b74)}
+.gt-cut{fill:none;stroke:#15100f;stroke-width:.1px;stroke-linecap:round;stroke-opacity:.8}
+.gt-band{fill:none;stroke:var(--rim,#a89c8c);stroke-width:calc(var(--nib,1) * .11px);stroke-linecap:round}
+.gt-edge{fill:none;stroke:var(--rim,#d9ccb2);stroke-width:calc(var(--nib,1) * .2px);stroke-linecap:round;stroke-linejoin:round}
+.tw-stone{fill:#f6f0e2;stroke:#3a2d1f;stroke-width:calc(.02px + var(--zs,1) * (.06px + var(--nib,1) * .18px));stroke-linejoin:round}
+.tw-turf{fill:#9fae72;fill-opacity:.75}
+.tw-lit{fill:#fffcf3}
+.tw-dim{fill:#7d7361;fill-opacity:var(--dusk,.42)}
+.tw-dark{fill:#463a2e;fill-opacity:var(--slit,1)}
+.tw-cut{fill:none;stroke:#51432f;stroke-width:calc(.12px - var(--zs,1) * .06px);stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.75}
+/* end works */
+/* The Front Gate of Erebor: dressed stone in a recess hewn into the mountain drawn behind it. */
+.eg-hewn{fill:#989995}.eg-shade{fill:#2b2d30;fill-opacity:.34}
+.eg-stone{fill:#dcd2b9}
+.eg-reveal{fill:#a2997f}.eg-hit{fill-opacity:0} /* unseen, keeps the ground around a drawing clickable */
 /* Engraved creatures share fine contours and a restrained parchment palette. */
 .cr-fill{fill:var(--creature-fill,#83735c);stroke:var(--ink);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
 .cr-line,.cr-fine{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
@@ -290,7 +326,13 @@
 .cr-light-line{fill:none;stroke:var(--land-hi);stroke-width:.3;stroke-linecap:round;opacity:.7}
 .cr-web{fill:none;stroke:var(--ink-warm);stroke-width:.25;opacity:.28}
 .cr-cloth{fill:#824630;stroke:var(--ink);stroke-width:.5;stroke-linejoin:round}
-.cr-leaf{fill:var(--forest-dark);stroke:var(--ink);stroke-width:.4}
+.cr-leaf{fill:#c6c97f;stroke:var(--ink);stroke-width:.32;stroke-linejoin:round}
+/* Smaug: red-gold hide and a pale, gem-crusted belly. Dated decor stays live SVG, so its strokes do not follow --zs. */
+.sm-body,.sm-leg,.sm-limb,.sm-wing,.sm-far,.sm-spike,.sm-horn{stroke:var(--ink);stroke-width:.2;stroke-linejoin:round;stroke-linecap:round}
+.sm-body,.sm-leg{fill:#a05030}.sm-body{stroke-width:.24}.sm-limb{fill:#86402b}.sm-wing{fill:#ae653e}.sm-far{fill:#703626}.sm-spike{fill:#632b1e;stroke-width:.17}.sm-horn{fill:#d9c08a}
+.sm-belly{fill:#c8a157}.sm-shade{fill:#4a1d14;fill-opacity:.36}.sm-ink{fill:var(--ink)}
+.sm-bone,.sm-fine,.sm-glow{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+.sm-bone{stroke-width:.16}.sm-fine{stroke-width:.13;stroke-opacity:.75}.sm-glow{stroke:#cf8d49;stroke-width:.42;stroke-opacity:.8}
 .grl{fill:none;stroke:var(--ink-warm);stroke-width:calc(var(--zs,1) * .95px);stroke-linecap:round;opacity:.72}
 .htd{fill:var(--ink-warm);opacity:.55}
 .hml{fill:var(--land-hi);stroke:var(--ink);stroke-width:calc(var(--zs,1) * .75px);opacity:.65;stroke-linecap:round}
@@ -298,11 +340,7 @@
 .drgb{fill:none;stroke:#a8462a;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round}
 .drgw{fill:#7a2a14;stroke:var(--ink);stroke-width:.8;stroke-linejoin:round;opacity:.9}
 .drgh{fill:#a8462a;stroke:var(--ink);stroke-width:.8;stroke-linejoin:round}
-.srpo{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
-.srpb{fill:none;stroke:#6f9a8a;stroke-width:2.6;stroke-linecap:round}
-.srph{fill:#6f9a8a}
 .drgo{fill:none;stroke:var(--ink);stroke-width:6.2;stroke-linecap:round;stroke-linejoin:round}
-.drgs{fill:none;stroke:var(--ink);stroke-width:.7;stroke-linecap:round}
 .drge{fill:#f2c14e}
 .drgf{fill:none;stroke:#d8471f;stroke-width:1.1;stroke-linecap:round}
 .webl{fill:none;stroke:var(--ink);stroke-width:.35;opacity:.55}
@@ -310,34 +348,46 @@
 .eyef{fill:#c8351c;stroke:var(--ink);stroke-width:.6}
 .eyep{fill:#1a0c0a}
 .eyeg{fill:none;stroke:#d8471f;stroke-width:.6;opacity:.7}
-.tnt{fill:none;stroke:#3a5a4a;stroke-width:1.6;stroke-linecap:round}
-.tns{fill:none;stroke:#1f3a2c;stroke-width:1;stroke-linecap:round}
 .gll{fill:none;stroke:var(--ink);stroke-width:.6;stroke-linecap:round;opacity:.7}
 .egl{fill:var(--ink);opacity:.8}
 .fwm{fill:#6e5f52;opacity:.55}
-.fwl{fill:none;stroke:var(--ink);stroke-width:.7;stroke-linecap:round;stroke-linejoin:round}
 .fbd{fill:#8a7a66;stroke:var(--ink);stroke-width:.7}
 .fhx{fill:none;stroke:var(--ink);stroke-width:.4;opacity:.6}
 .frd{fill:#2a2220;stroke:var(--ink);stroke-width:.5}
 .egf{fill:#6e5f52;opacity:.5}
 .spb{fill:#2b2220}
 .spl{fill:none;stroke:#2b2220;stroke-width:.6;stroke-linecap:round;stroke-linejoin:round}
-.spe{fill:#f2c14e}
 .whb{fill:#7f8f93;opacity:.6}
-.etb{fill:#8a6a4a;opacity:.7}
 .dkf{fill:#3b3230;stroke:none}
 .dkh{fill:none;stroke:#f5ecd6;stroke-width:.4;opacity:.35}
 .ddl{fill:none;stroke:#8ab0c8;stroke-width:.5;opacity:.9}
 .mmb{fill:#8a7a66;stroke:none}
 .mml{fill:none;stroke:var(--ink);stroke-width:.7;stroke-linejoin:round;stroke-linecap:round}
-.entf{fill:none;stroke:var(--ink);stroke-width:.6;stroke-linecap:round}
-.wlw{fill:none;stroke:var(--tree-sparse);stroke-width:1.1;stroke-linecap:round}
-.brw{fill:var(--land-hi)}.brwl{fill:none;stroke:var(--ink);stroke-width:.6;stroke-linecap:round;opacity:.8}
 .clf{fill:#e8d36a;stroke:#b8892e;stroke-width:.3;opacity:.9}.clh{fill:none;stroke:var(--ink);stroke-width:.5;opacity:.6}
 .hdr{fill:#3f7a3a;stroke:none}
 .beel{fill:none;stroke:var(--ink);stroke-width:.45;stroke-linecap:round;opacity:.7}
 .mlw{fill:none;stroke:var(--ink);stroke-width:.6}
 .deco{transition:opacity .3s}.deco.hid{opacity:0}
+
+/* Small engravings of the sea and the wilds: ship, serpent, raft, willow, barrow, Watcher.
+   Contours thin out with --zs; sk-k is for symbols that are stamped at half size or less. */
+.sk{stroke:var(--ink);stroke-width:calc(.06px + var(--zs,1) * .4px);stroke-linejoin:round;stroke-linecap:round}
+.sk-k{stroke:var(--ink);stroke-width:calc(.14px + var(--zs,1) * .42px);stroke-linejoin:round;stroke-linecap:round}
+.sk-l{fill:none;stroke:var(--ink);stroke-width:calc(.04px + var(--zs,1) * .2px);stroke-opacity:.7;stroke-linecap:round;stroke-linejoin:round}
+.sk-lk{fill:none;stroke:var(--ink);stroke-width:calc(.1px + var(--zs,1) * .22px);stroke-opacity:.7;stroke-linecap:round;stroke-linejoin:round}
+.sk-n{fill:none}
+.sk-s{fill:var(--ink);fill-opacity:.24}
+.sk-d{fill:var(--ink)}
+.sk-w{fill:none;stroke:var(--snow);stroke-width:calc(.14px + var(--zs,1) * .4px);stroke-opacity:.9;stroke-linecap:round;stroke-linejoin:round}
+.sk-wk{fill:none;stroke:#cdd8cf;stroke-width:calc(.14px + var(--zs,1) * .3px);stroke-opacity:.7;stroke-linecap:round}
+.sk-foam{fill:var(--snow);fill-opacity:.96}
+.sk-deep{fill:var(--river-ink);fill-opacity:.3}
+.sk-sail{fill:var(--paper)}.sk-hull{fill:#dfcda3}.sk-band{fill:#6d8a90}
+.sk-serp{fill:#64877a}.sk-belly{fill:#c6c49a}.sk-fin{fill:#47665d}
+.sk-log{fill:#a88b62}.sk-cask{fill:#94704a}.sk-mud{fill:#a39c70}.sk-end{fill:#d2b98c}
+.sk-bark{fill:#8d7d65}.sk-osier{fill:#a3b17c}.sk-osier2{fill:#74875a}
+.sk-turf{fill:#a9b880}.sk-menhir{fill:#b9b3a4}
+.sk-pool{fill:#8fa9a6}.sk-murk{fill:#54706f}.sk-arm{fill:#94a882}.sk-arm2{fill:#6d8468}.sk-arm,.sk-arm2{stroke-width:.37px}
 
 /* Original close-up miniatures: engraved contours, restrained earth pigments.
    Scoped to the new artwork so existing terrain keeps its own line weights. */
@@ -364,15 +414,41 @@
 /* Live artwork above the terrain tiles. Its ground line stays at the place. */
 .landmark:not(.hid){pointer-events:visiblePainted;cursor:pointer}
 .landmark.hid,.landmark .chimney-wisp{pointer-events:none}
-.silver-stream{fill:#a1cbd2;stroke:var(--river-ink);stroke-width:.35}
-.slate,.thatch,.moon-stone{stroke:var(--ink);stroke-width:.55;stroke-linejoin:round}
-.slate{fill:#597c78}
-.thatch{fill:#deb150}
-.moon-stone{fill:#b3c9b0}
-.moon-fire{fill:none;stroke:#eaffb0;stroke-width:.9}
+.vh-dale{fill:#b5ba90;stroke:var(--ink-warm);stroke-width:.2}
+.vh-rock{fill:#c4c6bf;stroke:var(--ink);stroke-width:.48;stroke-linejoin:round;stroke-linecap:round}
+.vh-foot{fill:#c4c6bf}
+.vh-dusk{fill:var(--ink);fill-opacity:.32}
+.vh-pine{fill:#4f6646;stroke:var(--ink);stroke-width:.2;stroke-linejoin:round}
+.vh-oak{fill:#7f8f4d;stroke:var(--ink);stroke-width:.25;stroke-linejoin:round}
+.vh-wall{fill:#f0e3c4;stroke:var(--ink);stroke-width:.3;stroke-linejoin:round}
+.vh-glow{fill:#e6b95f}
+.vh-river{fill:var(--river)}
+.vh-hatch{fill:none;stroke:var(--ink);stroke-width:.2;stroke-opacity:.72;stroke-linecap:round;stroke-linejoin:round}
+.vh-post{fill:none;stroke:#e6d3a6;stroke-width:.5}
+.vh-flow{fill:none;stroke:var(--river-ink);stroke-width:.2;stroke-opacity:.8;stroke-linecap:round}
+.silver-stream{fill:#d3e4e4;stroke:var(--river-ink);stroke-width:.2;stroke-linejoin:round}
+.slate{fill:#9a7356;stroke:var(--ink);stroke-width:.36;stroke-linejoin:round}
+.vh-beech{fill:#b08f45;stroke:var(--ink);stroke-width:.25;stroke-linejoin:round}
+.vh-crag{fill:#798183}
+.thatch{fill:#deb150;stroke:var(--ink);stroke-width:.55;stroke-linejoin:round}
+/* Minas Morgul: corpse-pale walls on basalt; the faces turn from light through half-shade into dark. */
+.moon-stone{fill:#dfe5d6}
+.moon-half{fill:#c3cbbc}
+.moon-dim{fill:#98a297}
+.moon-stone,.moon-half,.moon-dim{stroke:var(--ink);stroke-width:.24;stroke-linejoin:round}
+.moon-rock{fill:#74675f}
+.moon-cliff{fill:#372d2c}
+.moon-rock,.moon-cliff{stroke:var(--ink);stroke-width:.4;stroke-linejoin:round}
+.moon-ledge{fill:#5f544e}
+.moon-road{fill:#bdb7a0;stroke:var(--ink);stroke-width:.2;stroke-linejoin:round}
+.moon-edge{fill:none;stroke:var(--ink);stroke-width:.55;stroke-linejoin:round;stroke-linecap:round}
+.moon-hatch{fill:none;stroke:var(--ink);stroke-width:.15;stroke-linecap:round;opacity:.6}
+.moon-glow{fill:none;stroke:#eaf5e6;stroke-width:1.8;stroke-opacity:.21;stroke-linejoin:round}
+.moon-fire{fill:url(#moonlight);stroke:none}
 .chimney-wisp,.ash-wisp{fill:var(--ink);opacity:.28}
 .ash-wisp{opacity:.17}
-.embers{fill:none;stroke:#de6e31;stroke-width:1.6;stroke-linecap:round}
+.embers{fill:none;stroke:#e57a34;stroke-width:1.05;stroke-linecap:round}
+.z-mid .embers{stroke-width:.7}.z-hi .embers{stroke-width:.38}
 @keyframes lift-smoke{
   0%,100%{transform:translate(0,0)}
   60%{transform:translate(2px,-4px);opacity:.08}

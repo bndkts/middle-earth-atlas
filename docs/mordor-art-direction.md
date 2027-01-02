@@ -7,7 +7,7 @@ enclosed by the darkest mountains, instead of a grey oval behind cream peaks.
 
 ## What stays fixed
 
-- No place, coast, river, road or label anchor moves. Every peak and hill keeps
+- No place, coast, river or road moves. Every peak and hill keeps
   its position, scale and visibility bucket; a test pins them. The main ridge also
   shows in the phone overview.
 - What stands on the dark ground has to stay readable: the road is pale, the Black

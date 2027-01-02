@@ -95,7 +95,7 @@ svgLabels.forEach(el => {
 // historical label windows (absolute years)
 // Eregion/Hollin remains a geographical name after the realm falls. Forest
 // names, unlike the geography, have distinct historical windows.
-const HIST = {'ARNOR':[-121,861],'ROHAN':[2510,null],'MIRKWOOD':[1050,3019],'GREENWOOD THE GREAT':[null,1049],'ERYN LASGALEN':[3019,null],'ANGMAR':[1300,1975],'EREGION':[-2691,null],'DAGORLAD':[-7,null]};
+const HIST = {'ARNOR':[-121,861],'CALENARDHON':[-121,2509],'ROHAN':[2510,null],'MIRKWOOD':[1050,3019],'GREENWOOD THE GREAT':[null,1049],'ERYN LASGALEN':[3019,null],'ANGMAR':[1300,1975],'EREGION':[-2691,null],'DAGORLAD':[-7,null]};
 svgLabels.forEach(el => { const w = HIST[el.textContent.trim()]; if (w) { if (w[0]!=null) el.dataset.from = w[0]; if (w[1]!=null) el.dataset.to = w[1]; } });
 
 // ---------- markers ----------
@@ -504,7 +504,7 @@ function lodPass(quick){
     const b = area ? { x0: c.x - m.w / 2 - 3, x1: c.x + m.w / 2 + 3, y0: c.y - 12, y1: c.y + 12 } : { x0: c.x - 12, x1: c.x + m.w + 3, y0: y - 11, y1: y + 11 };
     b.owner = m;
     const isSel = selected && selected.id === m.p.id;
-    let flip = !isSel && (m.was ? m.flip : ['hobbiton','mount-doom','dol-amroth'].includes(m.p.id));
+    let flip = !isSel && (m.was ? m.flip : ['hobbiton','mount-doom','dol-amroth','minas-tirith'].includes(m.p.id));
     if (!isSel && !area) {
       const bL = { owner:m, x0: c.x - m.w - 3, x1: c.x + 12, y0: y - 11, y1: y + 11 };
       const first = flip ? bL : b, second = flip ? b : bL;
@@ -876,7 +876,7 @@ function updateDetails(){
 function loadDetails(){
   if (detailLoading || detailLayer || detailFailed) return;
   detailLoading = true;
-  import('./details.mjs?v=atlas-7').then(module => {
+  import('./details.mjs?v=atlas-8').then(module => {
     detailLayer = module.createDetailLayer($('#details'), openDiscovery);
     detailLoading = false; updateDetails(); // Recheck current zoom, year and motion after loading.
   }).catch(() => { detailLoading = false; detailFailed = true; });
@@ -1118,6 +1118,12 @@ qclear.onclick = () => { q.value = ''; qclear.classList.remove('on'); if (dirPic
 
 // ---------- place selection ----------
 let ringEl = $('#ring');
+// A place that is named by lettering has no name below that lettering's range: fly on to where it starts.
+function letteringZoom(labels, s){
+  if (labels.some(L => L.zmin <= s && s <= L.zmax)) return s;
+  const starts = labels.map(L => L.zmin).filter(z => z > s);
+  return starts.length ? Math.min(...starts) * 1.01 : s;
+}
 function selectPlace(p, opt={}){
   if (!p) return;
   if(activeChapter && reading.guard){toast('Leave reading mode to open the full place story.');return;}
@@ -1130,7 +1136,7 @@ function selectPlace(p, opt={}){
   syncURL({place:p.id,journey:null,event:null});
   focusPanel('place');
   if (sheetState === 'peek') setSheet('half');
-  if (opt.fly) { const target = opt.scale || Math.max(V.s, p._area ? (p.t === 'region' || p.t === 'realm' || p.t === 'range' || p.t === 'river' ? 0.45 : 1.2) : (p.k === 1 ? 0.9 : p.k === 2 ? 1.6 : p.k === 3 ? 2.6 : 4)); flyTo(p.x, p.y, target); }
+  if (opt.fly) { const target = opt.scale || letteringZoom(LBL.filter(L => L.el.dataset.pid === p.id && !L.el.classList.contains('ml-hist')), Math.max(V.s, p._area ? (p.t === 'region' || p.t === 'realm' || p.t === 'range' || p.t === 'river' ? 0.45 : 1.2) : (p.k === 1 ? 0.9 : p.k === 2 ? 1.6 : p.k === 3 ? 2.6 : 4))); flyTo(p.x, p.y, target); }
   lodPass();
 }
 function nearby(p, n=6){ return PLACES.filter(o => o !== p && !o._area && o.k <= 3).map(o => [Math.hypot(o.x-p.x, o.y-p.y), o]).sort((a,b) => a[0]-b[0]).slice(0, n); }

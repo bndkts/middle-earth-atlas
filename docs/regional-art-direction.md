@@ -7,11 +7,9 @@ name, while the map still looks like one hand-coloured engraving.
 
 ## What stays fixed
 
-- No place, coast, river, road or label anchor moves. All 2,292 peaks and hills
+- No place, coast, river or road moves. All 2,292 peaks and hills
   keep their position, scale, visibility bucket and zoom class;
-  `scripts/mordor.test.mjs` pins them with a digest. Two curved range names are the
-  exception: Mountains of Angmar and Mountains of Mirkwood start earlier on their
-  path, because their last letters used to be cut off.
+  `scripts/mordor.test.mjs` pins them with a digest. Lettering may move, see below.
 - Light comes from the left. Symbols are flat paths, because `src/tiles.js` stamps
   them on canvas; colour reaches them only through inherited custom properties.
 - Large parts of Eriador, Enedwaith and Rhovanion stay plain parchment. The map
@@ -24,6 +22,23 @@ the west, Angmar and the Grey Mountains are grim, the Blue Mountains are old and
 soft, and the White Mountains are the brightest. Hills stay quieter than any
 mountain. Within a range, peaks below scale .5 carry `rg-low`: a paler contour and
 weaker shade let the main ridge lead instead of dissolving into noise.
+
+## Lettering
+
+- The nine great names (Eriador, Rhovanion, Gondor, Rohan, Mordor, Harad, Rhûn,
+  Forodwaith, Lindon) show from the widest view to zoom 1.25. There the districts of
+  the same lands take over, so the two levels never compete.
+- A name follows its land: one calm curve, spaced so that the word fills the country.
+  Ranges are named along their foot, not across the peaks. Letters stay off the water
+  unless they name it.
+- One place per name, so nothing jumps while zooming. Mordor is the exception: below
+  zoom .345 it stands above the Sea of Núrnen, clear of Pelargir's label on a phone.
+- `lodPass` hides a whole name as soon as one letter meets a landmark or a major city.
+  Check a moved name on a phone, a laptop and a large screen.
+- Woods get their own ink: pale letters on Mirkwood's canopy, dark ones with a full
+  halo on Fangorn and Lothlórien.
+- After moving a name run `node scripts/refine-regions.mjs --write`: grass and stones
+  give way to the letters.
 
 ## Regions
 
@@ -55,6 +70,19 @@ trait, not an outline.
 - **River banks** lie below the relief, so that no pale rim crosses the dark ranges.
 
 The colours and details are illustration, not claims about geology or climate.
+
+## Landmarks and creatures
+
+- One subject, one silhouette: it has to read at 30 to 40 px in the start view first,
+  and only then reward a closer look. Compare both before a drawing goes in.
+- Thin contours of varying weight, heavier on the shaded right; light from the upper
+  left; muted flat colours. No uniform thick outline, no mirror symmetry, no glow balls.
+- The books decide what a place looks like, not the films. Minas Morgul is a pale, dead
+  city on dark rock, Rivendell a homely house in a hidden valley.
+- Landmarks and dated figures stay live SVG above the tiles, so their lines do not get
+  `--zs`. The Argonath and the Black Gate use `--nib` for firmer lines far off.
+- Each family of drawings has its own class prefix in `src/map.css` (`moon-`, `ag-`,
+  `gt-`, `tw-`, `vh-`, `sm-`, `eg-`, `sk-`). A test keeps these free of leftovers.
 
 ## Drawing cost
 

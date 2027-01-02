@@ -89,10 +89,10 @@ export const DETAILS = [
     source:'Thrushes',
     art:path('M-13 10-10 2 0 0 9 5 12 11Z','dt-stone') + path('M-5 0q-6-1-5-7l-4-4 7 1q2-5 6-4 5 0 4 4l4 2-6 1q0 6-6 7Z','dt-warm') +
       path('M-10-7q4 0 6 5M-5 0l-1 3m3-3v2M-9 5l4-2m5 5 4-1','dt-fine') + ellipse(0,-11,.5,.5,'dt-ink') + ellipse(7,2,2,1.5,'dt-paper') + path('M6 2q0-2 2-1t-1 2M8 3h4l1-1','dt-fine') },
-  { id:'barrel-voyage', place:'esgaroth', x:1657, y:736, z:3.2, from:2941, to:2941,
+  { id:'barrel-voyage', place:'esgaroth', x:1639, y:736, z:3.2, from:2941, to:2941,
     title:'An unconventional passage', label:'No oars required',
     text:'Three barrels bob towards the Long Lake. A small salute to Bilbo’s ingenious escape plan; the passengers might have preferred a boat with seats.',
-    art:[[-8,0],[4,5],[9,-6]].map(([x,y])=>`<g transform="translate(${x} ${y}) rotate(-18)">${path('M-4-5q4-2 8 0 2 5 0 10-4 2-8 0-2-5 0-10Z','dt-warm')}${path('M-4-3h8m-8 6h8M-2-4v8M1-4v8','dt-fine')}</g>`).join('') + path('M-17 8q4 2 8 0M-3 13q5 2 10 0M9 1l8-1','dt-blue') },
+    art:[[-8,0],[4,5],[9,-6]].map(([x,y])=>`<g transform="translate(${x} ${y}) rotate(-18)">${path('M-4-5q4-2 8 0 2 5 0 10-4 2-8 0-2-5 0-10Z','dt-warm')}${path('M-4-3h8m-8 6h8M-2-4v8M1-4v8','dt-fine')}</g>`).join('') + path('M-15.5 3.4q2 3.2 8 3 4 0 5.6-1.4M-3.5 8.4q2 3.2 8 3t7-3M3.4-1.6q2 2.2 6.4 1.6t6.6-3.6','dt-silver') + path('M-16 7.6q4 2 9 1M-3 13q5 2 10 0M11 2.6q4 0 6-1.6','dt-blue') },
   { id:'simbelmyne', place:'edoras', x:1281, y:1561, z:3.2, from:2569,
     title:'Evermind', label:'Small flowers, long memory',
     text:'White flowers gather on a quiet green mound. A small tribute to the simbelmynë that grows on the burial mounds of the kings of Rohan.',
